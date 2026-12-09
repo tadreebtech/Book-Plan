@@ -17,6 +17,14 @@ class ResourceUnavailable(APIException):
     default_code = "RESOURCE_UNAVAILABLE"
 
 
+class ResourceHasActiveBookings(APIException):
+    """Класс, сообщающий об активных бронях, препятствующих удалению ресурса"""
+
+    status_code = 409
+    default_detail = "The resource has pending or confirmed bookings."
+    default_code = "RESOURCE_HAS_ACTIVE_BOOKINGS"
+
+
 class BookingConflict(APIException):
     """Класс, сообщающий о конфликте брони: пересечении периодов или недопустимой отмене"""
 

@@ -1,7 +1,9 @@
 from datetime import datetime
+from decimal import Decimal
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
@@ -12,6 +14,7 @@ from apps.bookings.exceptions import (
     CategoryInUse,
     ModerationStatusUnchanged,
     ReferenceInUse,
+    ResourceHasActiveBookings,
     ResourceUnavailable,
 )
 from apps.bookings.models import (
@@ -343,34 +346,101 @@ def resource_hide(*, actor: User, resource_id: int) -> Resource:
     )
 
 
-def _resource_set_active(*, actor: User, resource_id: int, is_active: bool) -> Resource:
-    """Функция, атомарно меняющая активность ресурса и записывающая действие в журнал
+def _resource_save_activity(*, actor: User, resource: Resource, is_active: bool) -> None:
+    """Функция, сохраняющая новую активность заблокированного ресурса и запись журнала"""
 
-    Брони ресурса не меняются: подтверждённые брони остаются в силе после деактивации
-    """
+    if resource.is_active == is_active:
+        return
+
+    resource.is_active = is_active
+    resource.full_clean(
+        exclude=[
+            field.name for field in Resource._meta.concrete_fields if field.name != "is_active"
+        ]
+    )
+    resource.save(update_fields=["is_active", "updated_at"])
+
+    activation_log = ResourceActivationLog(
+        resource_id=resource.pk,
+        actor=actor,
+        action=(
+            ResourceActivationAction.ACTIVATED
+            if is_active
+            else ResourceActivationAction.DEACTIVATED
+        ),
+    )
+    activation_log.full_clean()
+    activation_log.save()
+
+
+def _require_active_manager(*, manager: User) -> None:
+    """Функция, проверяющая право менеджера управлять своими ресурсами"""
+
+    if not manager.is_active or manager.role != Role.MANAGER:
+        raise PermissionDenied()
+
+
+def resource_create(
+    *, manager: User, kind: str, name: str, category: Category, price: Decimal, capacity: int
+) -> Resource:
+    """Функция, создающая ресурс текущего менеджера со статусом ожидания модерации"""
+
+    _require_active_manager(manager=manager)
+    resource = Resource(
+        manager=manager, kind=kind, name=name, category=category, price=price, capacity=capacity
+    )
+    resource.full_clean()
+    resource.save()
+    return resource
+
+
+def _manager_resource_for_update(*, manager: User, resource_id: int) -> Resource:
+    """Функция, блокирующая ресурс текущего менеджера для изменения"""
+
+    _require_active_manager(manager=manager)
+    try:
+        return Resource.objects.select_for_update().get(pk=resource_id, manager=manager)
+    except Resource.DoesNotExist as exc:
+        raise NotFound() from exc
+
+
+@transaction.atomic
+def resource_update(*, manager: User, resource_id: int, **fields: object) -> Resource:
+    """Функция, изменяющая переданные свойства собственного ресурса менеджера"""
+
+    resource = _manager_resource_for_update(manager=manager, resource_id=resource_id)
+    for field in ("kind", "name", "category", "price", "capacity"):
+        if field in fields:
+            setattr(resource, field, fields[field])
+    resource.full_clean()
+    resource.save()
+    return resource
+
+
+@transaction.atomic
+def resource_delete(*, manager: User, resource_id: int) -> None:
+    """Функция, деактивирующая собственный ресурс менеджера без активных броней"""
+
+    resource = _manager_resource_for_update(manager=manager, resource_id=resource_id)
+    active_bookings = resource.bookings.filter(
+        Q(status=BookingStatus.PENDING)
+        | Q(status=BookingStatus.CONFIRMED, end_at__gt=timezone.now())
+    )
+    if active_bookings.exists():
+        raise ResourceHasActiveBookings()
+    _resource_save_activity(actor=manager, resource=resource, is_active=False)
+
+
+@transaction.atomic
+def _resource_set_active(*, actor: User, resource_id: int, is_active: bool) -> Resource:
+    """Функция, меняющая активность ресурса по запросу администратора и сохраняя брони"""
 
     if not actor.is_active or actor.role != Role.ADMIN:
         raise PermissionDenied()
 
-    with transaction.atomic():
-        resource = Resource.objects.select_for_update().get(pk=resource_id)
-        if resource.is_active != is_active:
-            resource.is_active = is_active
-            resource.save(update_fields=["is_active", "updated_at"])
-
-            activation_log = ResourceActivationLog(
-                resource_id=resource.pk,
-                actor=actor,
-                action=(
-                    ResourceActivationAction.ACTIVATED
-                    if is_active
-                    else ResourceActivationAction.DEACTIVATED
-                ),
-            )
-            activation_log.full_clean()
-            activation_log.save()
-
-        return resource
+    resource = Resource.objects.select_for_update().get(pk=resource_id)
+    _resource_save_activity(actor=actor, resource=resource, is_active=is_active)
+    return resource
 
 
 def resource_activate(*, actor: User, resource_id: int) -> Resource:

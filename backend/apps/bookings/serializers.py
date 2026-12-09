@@ -51,8 +51,6 @@ class BookingReadSerializer(serializers.ModelSerializer):
         Сохранённый в базе статус при этом не меняется
         """
 
-        if obj.status == BookingStatus.CANCELLED:
-            return BookingStatus.CANCELLED
-        if obj.status == BookingStatus.COMPLETED or obj.end_at <= timezone.now():
+        if obj.status == BookingStatus.CONFIRMED and obj.end_at <= timezone.now():
             return BookingStatus.COMPLETED
-        return BookingStatus.CONFIRMED
+        return obj.status
