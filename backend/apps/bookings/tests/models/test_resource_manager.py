@@ -99,3 +99,43 @@ def test_manager_deletion_preserves_booking_history(
     assert resource.manager_id == manager_id
     assert User.objects.filter(pk=manager_id).exists()
     assert Booking.objects.get(pk=booking.pk).status == status
+
+
+@pytest.mark.parametrize("bulk", [False, True], ids=["instance", "queryset"])
+@pytest.mark.parametrize("status", BookingStatus.values)
+def test_manager_deletion_preserves_all_resources_if_any_has_bookings(
+    bulk: bool,
+    status: str,
+    resource_manager: User,
+    listing_factory: Callable[..., Resource],
+    user: User,
+    times: tuple[datetime, datetime],
+) -> None:
+    """Функция, проверяющая сохранение даже ресурсов без броней при отказе в удалении менеджера"""
+
+    empty_resource = listing_factory()
+    booked_resource = listing_factory()
+    booking = Booking.objects.create(
+        resource=booked_resource,
+        user=user,
+        start_at=times[0],
+        end_at=times[1],
+        guests=1,
+        status=status,
+    )
+    manager_id = resource_manager.pk
+
+    with pytest.raises(ProtectedError):
+        if bulk:
+            User.objects.filter(pk=manager_id).delete()
+        else:
+            resource_manager.delete()
+
+    assert User.objects.filter(pk=manager_id).exists()
+    assert set(Resource.objects.filter(manager_id=manager_id).values_list("pk", flat=True)) == {
+        empty_resource.pk,
+        booked_resource.pk,
+    }
+    booking.refresh_from_db()
+    assert booking.resource_id == booked_resource.pk
+    assert booking.status == status

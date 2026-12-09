@@ -25,6 +25,11 @@ def test_manager_migration_preserves_existing_resources_and_bookings() -> None:
         fields = {"kind": "HOTEL_ROOM", "capacity": 2, "moderation_status": "APPROVED"}
         owned = resource_model.objects.create(name="Managed room", manager=manager, **fields)
         legacy = resource_model.objects.create(name="Unassigned room", **fields)
+        inactive_manager = user_model.objects.create(
+            username="inactive-manager", role="MANAGER", is_active=False
+        )
+        resource_model.objects.create(name="Blocked owner", manager=inactive_manager, **fields)
+        resource_model.objects.create(name="Former manager", manager=client, **fields)
         start = timezone.now() + timedelta(days=1)
         booking_model.objects.create(
             resource=legacy, user=client, start_at=start, end_at=start + timedelta(days=1), guests=1
