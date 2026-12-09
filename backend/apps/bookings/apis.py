@@ -40,6 +40,7 @@ from apps.bookings.services import (
     resource_hide,
     resource_reject,
 )
+from apps.common.apis import ObjectIdSerializer, parse_object_id
 from apps.common.pagination import MAX_DB_ID, PaginationInputSerializer, paginated_response_data
 
 
@@ -315,20 +316,6 @@ class ProviderListingListApi(APIView):
         )
 
 
-class ObjectIdSerializer(serializers.Serializer):
-    """Класс, проверяющий идентификатор объекта из адреса запроса"""
-
-    id = serializers.IntegerField(min_value=1, max_value=MAX_DB_ID)
-
-
-def _object_id(value: str) -> int:
-    """Функция, возвращающая проверенный идентификатор из адреса запроса"""
-
-    serializer = ObjectIdSerializer(data={"id": value})
-    serializer.is_valid(raise_exception=True)
-    return serializer.validated_data["id"]
-
-
 class CategoryListApi(APIView):
     """Класс, предоставляющий список категорий администратору"""
 
@@ -430,7 +417,7 @@ class CategoryUpdateApi(APIView):
         serializer.is_valid(raise_exception=True)
         try:
             category = category_update(
-                category_id=_object_id(category_id), **serializer.validated_data
+                category_id=parse_object_id(category_id), **serializer.validated_data
             )
         except Category.DoesNotExist as exc:
             raise NotFound() from exc
@@ -537,7 +524,7 @@ class ReferenceUpdateApi(APIView):
         serializer.is_valid(raise_exception=True)
         try:
             reference = reference_update(
-                reference_id=_object_id(reference_id), **serializer.validated_data
+                reference_id=parse_object_id(reference_id), **serializer.validated_data
             )
         except Reference.DoesNotExist as exc:
             raise NotFound() from exc
@@ -638,7 +625,7 @@ class ListingRejectApi(APIView):
     def post(self, request: Request, resource_id: str) -> Response:
         """Метод, проверяющий объявление и причину и возвращающий объявление после отклонения"""
 
-        resource_pk = _object_id(resource_id)
+        resource_pk = parse_object_id(resource_id)
         if resource_get(resource_id=resource_pk) is None:
             raise NotFound()
         serializer = self.InputSerializer(data=request.data)
