@@ -1,0 +1,351 @@
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent, ReactElement, ReactNode } from 'react'
+import { apiErrorMessage, isAccessError, ApiError } from '../../services/api'
+import {
+  createManagerResource,
+  managerResource,
+  updateManagerResource,
+} from '../../services/managerResources'
+import { ManagerLoading } from './ManagerAccess'
+import {
+  EMPTY_RESOURCE,
+  RESOURCE_FIELDS,
+  resourceFieldErrors,
+  resourceFormPayload,
+  resourceFormValues,
+  validateResourceForm,
+} from './resourceForm'
+import type { FieldErrors, FormValues, ResourceField } from './resourceForm'
+import type { ManagerResource, ResourceInput } from './resourceTypes'
+import { MODERATION_LABELS, RESOURCE_KIND_LABELS } from './resourceTypes'
+import './resource-form.css'
+
+const HINTS: Partial<Record<ResourceField, string>> = {
+  name: 'До 255 символов. Название поможет гостям узнать ваш ресурс.',
+  category: 'Введите ID существующей категории. Его можно уточнить у администратора.',
+  price: 'Ноль допустим. Дробную часть можно отделить точкой или запятой.',
+  capacity: 'Количество гостей или мест, не меньше одного.',
+}
+
+interface FieldProps {
+  name: ResourceField
+  label: string
+  error?: string
+  children: ReactNode
+}
+
+/** Функция, связывающая поле с подписью, подсказкой и сообщением об ошибке */
+function Field({ name, label, error, children }: FieldProps): ReactElement {
+  return (
+    <div
+      className={`manager-field resource-form__field ${name === 'name' ? 'resource-form__field--wide' : ''}`}
+    >
+      <label htmlFor={`resource-${name}`}>{label}</label>
+      {children}
+      {HINTS[name] && (
+        <p className="resource-form__hint" id={`resource-${name}-hint`}>
+          {HINTS[name]}
+        </p>
+      )}
+      {error && (
+        <p className="resource-form__error" id={`resource-${name}-error`} role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Функция, возвращающая пользователя к списку с уведомлением об успешном сохранении */
+function goToResourceList(result: 'created' | 'updated'): void {
+  window.location.assign(`/manager/resources?saved=${result}`)
+}
+
+interface ResourceFormPageProps {
+  onSaved?: (result: 'created' | 'updated') => void
+}
+
+/** Функция, показывающая создание и редактирование ресурса в текущей сессии поставщика */
+export default function ResourceFormPage({
+  onSaved = goToResourceList,
+}: ResourceFormPageProps): ReactElement {
+  const match = window.location.pathname
+    .replace(/\/+$/, '')
+    .match(/^\/manager\/resources\/([1-9]\d*)\/edit$/)
+  const resourceId = match ? Number(match[1]) : null
+  const isEditing = resourceId !== null
+  const [values, setValues] = useState<FormValues>({ ...EMPTY_RESOURCE })
+  const [initial, setInitial] = useState<FormValues>({ ...EMPTY_RESOURCE })
+  const [resource, setResource] = useState<ManagerResource | null>(null)
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [pageError, setPageError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const [errors, setErrors] = useState<FieldErrors>({})
+  const [formMessage, setFormMessage] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
+  const [hasSaved, setHasSaved] = useState(false)
+  const savingRequest = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let isCurrent = true
+    const request =
+      resourceId === null ? Promise.resolve(null) : managerResource(resourceId, controller.signal)
+    request.then(
+      (item) => {
+        if (!isCurrent) return
+        const data = item ? resourceFormValues(item) : { ...EMPTY_RESOURCE }
+        setResource(item)
+        setInitial(data)
+        setValues(data)
+        setState('ready')
+      },
+      (error: unknown) => {
+        if (!isCurrent) return
+        setPageError(apiErrorMessage(error))
+        setState('error')
+      },
+    )
+    return () => {
+      isCurrent = false
+      controller.abort()
+      savingRequest.current?.abort()
+    }
+  }, [resourceId, attempt])
+
+  /** Функция, обновляющая поле и убирающая его прежнюю ошибку */
+  function change(field: ResourceField, value: string): void {
+    setValues((current) => ({ ...current, [field]: value }))
+    setErrors((current) => {
+      const next = { ...current }
+      delete next[field]
+      return next
+    })
+    setFormMessage('')
+  }
+
+  /** Функция, предоставляющая доступные подписи для полей и ошибок */
+  function attributes(field: ResourceField): {
+    id: string
+    'aria-invalid': boolean
+    'aria-describedby': string | undefined
+  } {
+    const descriptions = [
+      HINTS[field] && `resource-${field}-hint`,
+      errors[field] && `resource-${field}-error`,
+    ].filter(Boolean)
+    return {
+      id: `resource-${field}`,
+      'aria-invalid': Boolean(errors[field]),
+      'aria-describedby': descriptions.join(' ') || undefined,
+    }
+  }
+
+  /** Функция, проверяющая поля до запроса и сохраняющая только разрешённые данные */
+  async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault()
+    if (savingRequest.current || hasSaved) return
+    const validation = validateResourceForm(values, isEditing ? initial : undefined)
+    setErrors(validation)
+    if (Object.keys(validation).length) {
+      setFormMessage('Проверьте выделенные поля.')
+      const first = RESOURCE_FIELDS.find((field) => validation[field])!
+      document.getElementById(`resource-${first}`)?.focus()
+      return
+    }
+    const input = resourceFormPayload(values, isEditing ? initial : undefined)
+    if (isEditing && !Object.keys(input).length) return
+    const controller = new AbortController()
+    savingRequest.current = controller
+    setIsSaving(true)
+    setFormMessage('')
+    try {
+      if (resourceId === null) {
+        await createManagerResource(input as ResourceInput, controller.signal)
+      } else {
+        await updateManagerResource(resourceId, input, controller.signal)
+      }
+      if (controller.signal.aborted) return
+      setHasSaved(true)
+      onSaved(resourceId === null ? 'created' : 'updated')
+    } catch (error) {
+      if (controller.signal.aborted) return
+      if (isAccessError(error) || (error instanceof ApiError && error.status === 404)) {
+        setPageError(apiErrorMessage(error))
+        setState('error')
+      } else {
+        setErrors(resourceFieldErrors(error))
+        setFormMessage(apiErrorMessage(error))
+      }
+    } finally {
+      savingRequest.current = null
+      if (!controller.signal.aborted) setIsSaving(false)
+    }
+  }
+
+  const hasChanges = RESOURCE_FIELDS.some((field) => values[field] !== initial[field])
+
+  return (
+    <>
+      <a className="resource-form__back" href="/manager/resources">
+        ← К моим ресурсам
+      </a>
+      <div className="manager-heading">
+        <div>
+          <p className="eyebrow">Кабинет поставщика</p>
+          <h1>{isEditing ? 'Редактировать ресурс' : 'Создать ресурс'}</h1>
+          <p>
+            {isEditing
+              ? 'Обновите название и параметры своего ресурса.'
+              : 'Заполните данные — новый ресурс будет отправлен на модерацию.'}
+          </p>
+        </div>
+      </div>
+      {state === 'loading' && <ManagerLoading text="Загружаем форму…" />}
+      {state === 'error' && (
+        <section className="manager-state" role="alert">
+          <h2>Не удалось открыть ресурс</h2>
+          <p>{pageError}</p>
+          <div className="manager-actions">
+            <button
+              className="manager-button"
+              type="button"
+              onClick={() => {
+                setState('loading')
+                setPageError('')
+                setErrors({})
+                setAttempt((value) => value + 1)
+              }}
+            >
+              Повторить
+            </button>
+            <a className="manager-button manager-button--secondary" href="/manager/resources">
+              К списку ресурсов
+            </a>
+          </div>
+        </section>
+      )}
+      {state === 'ready' && (
+        <form
+          className="resource-form"
+          noValidate
+          onSubmit={(event) => void save(event)}
+          aria-busy={isSaving}
+        >
+          <div className="resource-form__intro">
+            <h2>Основная информация</h2>
+            <p>Укажите понятное название и параметры, по которым гости смогут выбрать ресурс.</p>
+          </div>
+          {resource && (
+            <p className="resource-form__moderation">
+              Модерация: {MODERATION_LABELS[resource.moderation_status]}
+            </p>
+          )}
+          {resource?.rejection_reason && (
+            <p className="manager-notice">Причина отклонения: {resource.rejection_reason}</p>
+          )}
+          {formMessage && (
+            <p className="manager-notice manager-notice--error" role="alert">
+              {formMessage}
+            </p>
+          )}
+          <fieldset disabled={isSaving || hasSaved}>
+            <div className="resource-form__fields">
+              <Field name="name" label="Название ресурса" error={errors.name}>
+                <input
+                  {...attributes('name')}
+                  value={values.name}
+                  onChange={(event) => change('name', event.target.value)}
+                  maxLength={255}
+                  required
+                  autoComplete="off"
+                  placeholder="Например, светлый зал для встреч"
+                />
+              </Field>
+              <Field name="kind" label="Вид ресурса" error={errors.kind}>
+                <select
+                  {...attributes('kind')}
+                  required
+                  value={values.kind}
+                  onChange={(event) => change('kind', event.target.value)}
+                >
+                  <option value="">Выберите вид ресурса</option>
+                  {Object.entries(RESOURCE_KIND_LABELS).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field name="category" label="Категория (ID)" error={errors.category}>
+                <input
+                  {...attributes('category')}
+                  required={!isEditing || initial.category !== ''}
+                  value={values.category}
+                  onChange={(event) => change('category', event.target.value)}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="Например, 3"
+                />
+              </Field>
+              <Field name="price" label="Цена" error={errors.price}>
+                <input
+                  {...attributes('price')}
+                  required={!isEditing || initial.price !== ''}
+                  value={values.price}
+                  onChange={(event) => change('price', event.target.value)}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="Например, 1200,50"
+                />
+              </Field>
+              <Field name="capacity" label="Вместимость" error={errors.capacity}>
+                <input
+                  {...attributes('capacity')}
+                  required
+                  value={values.capacity}
+                  onChange={(event) => change('capacity', event.target.value)}
+                  type="number"
+                  min={1}
+                  max={2147483647}
+                  step={1}
+                  placeholder="Например, 30"
+                />
+              </Field>
+            </div>
+          </fieldset>
+          <div className="resource-form__footer">
+            <p className="manager-muted">
+              {isEditing
+                ? 'Сохраняются только изменённые поля.'
+                : 'После сохранения ресурс появится в вашем списке.'}
+            </p>
+            <div className="manager-actions">
+              <button
+                className="manager-button manager-button--secondary"
+                type="button"
+                disabled={isSaving}
+                onClick={() => window.location.assign('/manager/resources')}
+              >
+                Отмена
+              </button>
+              <button
+                className="manager-button"
+                type="submit"
+                disabled={isSaving || hasSaved || (isEditing && !hasChanges)}
+              >
+                {isSaving
+                  ? 'Сохраняем…'
+                  : hasSaved
+                    ? 'Сохранено'
+                    : isEditing
+                      ? 'Сохранить изменения'
+                      : 'Создать ресурс'}
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+    </>
+  )
+}

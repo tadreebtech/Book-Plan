@@ -68,3 +68,4 @@ curl -u client:password http://localhost:8000/api/v1/listings/
 - [Модерация](api-admin-listing-moderation.md): `/admin/listings/{id}/approve/`, `reject/`, `hide/`
 - [Категории](api-admin-categories.md): `/admin/categories/`, `/admin/categories/{id}/`
 - [Справочники](api-admin-references.md): `/admin/references/`, `/admin/references/{id}/`
+- [Форма ресурса поставщика](ui-manager-resource-form.md): `/manager/resources/new`, `/manager/resources/{id}/edit`
