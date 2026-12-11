@@ -1,6 +1,9 @@
+from decimal import Decimal
+
 from django.conf import settings
 from django.contrib.postgres.constraints import ExclusionConstraint
 from django.contrib.postgres.fields import DateTimeRangeField, RangeBoundary, RangeOperators
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import F, Q
 
@@ -29,8 +32,9 @@ class ModerationStatus(models.TextChoices):
 
 
 class BookingStatus(models.TextChoices):
-    """Класс, перечисляющий состояния брони: действует, отменена, завершена"""
+    """Класс, перечисляющий состояния брони"""
 
+    PENDING = "PENDING", "Ожидает подтверждения"
     CONFIRMED = "CONFIRMED", "Подтверждено"
     CANCELLED = "CANCELLED", "Отменено"
     COMPLETED = "COMPLETED", "Завершено"
@@ -113,6 +117,13 @@ class Resource(BaseModel):
     kind = models.CharField(max_length=32, choices=ResourceKind.choices)
     name = models.CharField(max_length=255)
     capacity = models.PositiveIntegerField()
+    price = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal("0"))],
+    )
     is_active = models.BooleanField(default=True)
     category = models.ForeignKey(
         Category,
@@ -158,6 +169,10 @@ class Resource(BaseModel):
                 condition=Q(kind__in=ResourceKind.values), name="resource_kind_valid"
             ),
             models.CheckConstraint(condition=Q(capacity__gte=1), name="resource_capacity_gte_1"),
+            models.CheckConstraint(
+                condition=Q(price__isnull=True) | Q(price__gte=0),
+                name="resource_price_non_negative",
+            ),
             models.CheckConstraint(
                 condition=Q(moderation_status__in=ModerationStatus.values),
                 name="resource_moderation_status_valid",
@@ -284,7 +299,7 @@ class Booking(BaseModel):
 
 
 class ResourceActivationAction(models.TextChoices):
-    """Класс, перечисляющий действия администратора над активностью ресурса"""
+    """Класс, перечисляющий действия по изменению активности ресурса"""
 
     ACTIVATED = "ACTIVATED", "Ресурс активирован"
     DEACTIVATED = "DEACTIVATED", "Ресурс деактивирован"
