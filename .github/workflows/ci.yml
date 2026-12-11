@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [dev, master]
+    branches: [dev]
   pull_request:
 
 concurrency:
@@ -34,7 +34,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
@@ -73,7 +73,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
@@ -88,7 +88,7 @@ jobs:
         run: uv run --locked python manage.py makemigrations --check --dry-run
 
       - name: Run tests
-        run: uv run --locked pytest
+        run: uv run --locked pytest --cov=apps --cov-report=term-missing:skip-covered
 
   frontend:
     runs-on: ubuntu-latest
@@ -128,10 +128,12 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: [lint, test]
+    needs: [lint, test, frontend]
     permissions:
       contents: read
       packages: write
+    env:
+      PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -141,7 +143,7 @@ jobs:
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        if: github.event_name == 'push'
+        if: env.PUBLISH == 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -162,8 +164,109 @@ jobs:
         with:
           context: ./backend
           target: prod
-          push: ${{ github.event_name == 'push' }}
+          push: ${{ env.PUBLISH == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Generate frontend image tags and labels
+        id: meta-frontend
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/book-plan-frontend
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=sha
+
+      - name: Build and push frontend image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./frontend
+          push: ${{ env.PUBLISH == 'true' }}
+          tags: ${{ steps.meta-frontend.outputs.tags }}
+          labels: ${{ steps.meta-frontend.outputs.labels }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+  deploy:
+    runs-on: [self-hosted, book-plan-prod]
+    timeout-minutes: 10
+    needs: docker
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    permissions:
+      contents: read
+      packages: read
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: http://37.233.80.237:8090
+    steps:
+      - name: Check out compose file
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: docker-compose.prod.yml
+          sparse-checkout-cone-mode: false
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Deploy
+        env:
+          DEPLOY_DIR: /opt/book-plan
+        run: |
+          export IMAGE_TAG="sha-${GITHUB_SHA::7}"
+          install -m 644 docker-compose.prod.yml "$DEPLOY_DIR/docker-compose.yml"
+          cd "$DEPLOY_DIR"
+          docker compose pull backend frontend
+          docker compose up -d --wait db
+          docker compose run --rm -T backend python manage.py migrate --noinput
+          docker compose up -d --wait --remove-orphans
+
+      - name: Smoke test
+        working-directory: /opt/book-plan
+        run: |
+          port="$(docker compose port backend 8000)"
+          port="${port##*:}"
+          fe_port="$(docker compose port frontend 80)"
+          for url in "http://localhost:$port/admin/login/" "http://localhost:${fe_port##*:}/"; do
+            for _ in $(seq 10); do curl -fsS -o /dev/null "$url" && continue 2; sleep 3; done
+            echo "::error::$url is not responding"
+            exit 1
+          done
+
+      - name: Save deployed image tag
+        working-directory: /opt/book-plan
+        run: |
+          sed -i '/^IMAGE_TAG=/d' .env
+          [ -z "$(tail -c1 .env)" ] || echo >> .env
+          echo "IMAGE_TAG=sha-${GITHUB_SHA::7}" >> .env
+
+      # without an exported IMAGE_TAG compose takes the last good one from .env
+      - name: Roll back to previous image
+        if: failure()
+        working-directory: /opt/book-plan
+        run: |
+          if ! grep -q '^IMAGE_TAG=' .env; then
+            echo "::error::no previous IMAGE_TAG in .env, nothing to roll back to"
+            exit 1
+          fi
+          docker compose up -d --wait backend frontend
+          echo "::warning::rolled back to $(grep '^IMAGE_TAG=' .env)"
+
+      # keep the two newest images so a rollback does not need a pull
+      - name: Remove old images
+        if: always()
+        run: |
+          for app in backend frontend; do
+            docker image ls "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/book-plan-$app" --format '{{.ID}}' \
+              | awk '!seen[$0]++' | tail -n +3 | xargs -r docker image rm -f || true
+          done
+          docker image prune -f
