@@ -1,0 +1,103 @@
+import { ApiError } from '../../services/api'
+import type { ManagerResource, ResourceInput, ResourceKind } from './resourceTypes'
+import { RESOURCE_KIND_LABELS } from './resourceTypes'
+
+export type ResourceField = 'name' | 'kind' | 'category' | 'price' | 'capacity'
+export type FieldErrors = Partial<Record<ResourceField, string>>
+export type FormValues = Record<ResourceField, string>
+
+export const EMPTY_RESOURCE: FormValues = {
+  name: '',
+  kind: '',
+  category: '',
+  price: '',
+  capacity: '',
+}
+export const RESOURCE_FIELDS: ResourceField[] = ['name', 'kind', 'category', 'price', 'capacity']
+
+/** Функция, переводящая карточку ресурса в редактируемые значения без потери пустой цены */
+export function resourceFormValues(resource: ManagerResource): FormValues {
+  return {
+    name: resource.name,
+    kind: resource.kind,
+    category: resource.category === null ? '' : String(resource.category),
+    price: resource.price ?? '',
+    capacity: String(resource.capacity),
+  }
+}
+
+/** Функция, проверяющая обязательные поля создания или изменённые поля редактирования */
+export function validateResourceForm(values: FormValues, initial?: FormValues): FieldErrors {
+  const errors: FieldErrors = {}
+  /** Функция, определяющая необходимость проверки поля для текущего режима формы */
+  const check = (field: ResourceField): boolean => !initial || values[field] !== initial[field]
+  if (check('name') && (!values.name.trim() || Array.from(values.name.trim()).length > 255)) {
+    errors.name = 'Укажите название от 1 до 255 символов.'
+  }
+  if (check('kind') && !Object.hasOwn(RESOURCE_KIND_LABELS, values.kind)) {
+    errors.kind = 'Выберите вид ресурса.'
+  }
+  if (
+    check('category') &&
+    (!/^[1-9]\d*$/.test(values.category) || !Number.isSafeInteger(Number(values.category)))
+  ) {
+    errors.category = 'Укажите положительный целочисленный ID категории.'
+  }
+  if (check('price') && !/^\d{1,10}(?:[.,]\d{1,2})?$/.test(values.price.trim())) {
+    errors.price = 'Укажите неотрицательную цену: до 10 цифр и до 2 знаков после запятой.'
+  }
+  if (
+    check('capacity') &&
+    (!/^\d+$/.test(values.capacity.trim()) ||
+      !Number.isSafeInteger(Number(values.capacity)) ||
+      Number(values.capacity) < 1 ||
+      Number(values.capacity) > 2147483647)
+  ) {
+    errors.capacity = 'Укажите целое число от 1 до 2147483647.'
+  }
+  return errors
+}
+
+/** Функция, формирующая данные API и исключающая неизменённые поля из PATCH */
+export function resourceFormPayload(
+  values: FormValues,
+  initial?: FormValues,
+): Partial<ResourceInput> {
+  const input: ResourceInput = {
+    name: values.name.trim(),
+    kind: values.kind as ResourceKind,
+    category: Number(values.category),
+    price: values.price.trim().replace(',', '.'),
+    capacity: Number(values.capacity),
+  }
+  return Object.fromEntries(
+    RESOURCE_FIELDS.filter((field) => !initial || values[field] !== initial[field]).map((field) => [
+      field,
+      input[field],
+    ]),
+  ) as Partial<ResourceInput>
+}
+
+/** Функция, извлекающая понятные сообщения полей из общего формата ошибок backend */
+export function resourceFieldErrors(error: unknown): FieldErrors {
+  if (!(error instanceof ApiError) || error.status !== 400) return {}
+  const fields: FieldErrors = {}
+  for (const field of RESOURCE_FIELDS) {
+    const value = error.details[field]
+    const messages = Array.isArray(value)
+      ? value.filter((item) => typeof item === 'string')
+      : typeof value === 'string'
+        ? [value]
+        : []
+    if (messages.length) {
+      fields[field] = messages
+        .map((message) => {
+          if (message === 'This field is required.') return 'Заполните это поле.'
+          if (message === 'A valid integer is required.') return 'Введите целое число.'
+          return message
+        })
+        .join(' ')
+    }
+  }
+  return fields
+}
