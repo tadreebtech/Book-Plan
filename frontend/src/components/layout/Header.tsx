@@ -5,7 +5,7 @@
  * "Меню" toggle button that slides a panel down when opened.
  */
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NAV_LINKS } from '../../data/navigation'
 import Button from '../ui/Button'
 import Logo from '../ui/Logo'
@@ -13,15 +13,33 @@ import './Header.css'
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [hash, setHash] = useState(() => window.location.hash)
+
+  useEffect(() => {
+    const onHashChange = () => setHash(window.location.hash)
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+
+  // Catalog-only styling: the landing page header stays exactly as before.
+  const isCatalog = hash === '#catalog'
+  const isActive = (href: string) => isCatalog && href === '#catalog'
 
   return (
     <header className="site-header">
       <div className="container site-header__inner">
-        <Logo />
+        <Logo variant={isCatalog ? 'badge' : undefined} />
 
+        {/* Clicking "Каталог" navigates to #catalog and shows the catalog homepage. */}
         <nav className="nav" aria-label="Основная навигация">
           {NAV_LINKS.map((link) => (
-            <a key={link.href} href={link.href} onClick={() => setIsMenuOpen(false)}>
+            <a
+              key={link.href}
+              href={link.href}
+              className={isActive(link.href) ? 'is-active' : undefined}
+              aria-current={isActive(link.href) ? 'page' : undefined}
+              onClick={() => setIsMenuOpen(false)}
+            >
               {link.label}
             </a>
           ))}
@@ -54,7 +72,8 @@ export default function Header() {
                   <a
                     key={link.href}
                     href={link.href}
-                    className="mobile-nav__link"
+                    className={`mobile-nav__link ${isActive(link.href) ? 'is-active' : ''}`}
+                    aria-current={isActive(link.href) ? 'page' : undefined}
                     onClick={() => setIsMenuOpen(false)}
                   >
                     {link.label}

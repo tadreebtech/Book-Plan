@@ -54,6 +54,17 @@ export interface ProviderStep {
   text: string
 }
 
+/** A category card on the catalog page. */
+export interface CatalogCategory {
+  id: string
+  title: string
+  description: string
+  /** Imported image URL from src/assets/catalog. */
+  image: string
+  /** Accessible alternative text for the image. */
+  imageAlt: string
+}
+
 /** "Для мероприятий" callout and its plan preview card. */
 export interface EventPlan {
   eyebrow: string
