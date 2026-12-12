@@ -1,0 +1,132 @@
+.schedule-back {
+  display: inline-block;
+  margin-bottom: 8px;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.schedule__summary {
+  margin: 0 0 16px;
+  font-size: 14px;
+}
+
+.schedule__days {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.schedule-day {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) 1fr;
+  gap: 16px;
+  padding: 18px 24px;
+}
+
+.schedule-day + .schedule-day {
+  border-top: 1px solid var(--border);
+}
+
+.schedule-day--closed {
+  background: var(--page);
+}
+
+.schedule-day__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  align-self: start;
+  min-height: 46px;
+}
+
+.schedule-day__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.schedule-day__toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green);
+}
+
+.schedule-day__name {
+  font-weight: 600;
+}
+
+.schedule-day__off {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.schedule-day__ranges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.schedule-range__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.schedule-range input {
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.schedule-range input[aria-invalid='true'] {
+  border-color: #c0553b;
+}
+
+.schedule-link {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.schedule-link:hover {
+  text-decoration: underline;
+}
+
+.schedule-link--muted {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.schedule-error {
+  margin: 6px 0 0;
+  color: #823b29;
+  font-size: 13px;
+}
+
+.schedule__actions {
+  margin-top: 24px;
+}
+
+@media (max-width: 640px) {
+  .schedule-day {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+}
