@@ -1,0 +1,82 @@
+/**
+ * Catalog card styles — design 01.1 "Выбор категории".
+ * Uses only the approved palette: #2F6047 / #173A2A / #E6EFE5 / #F7F8F3.
+ */
+
+.catalog-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.catalog-card__media {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  background: var(--green-soft);
+}
+
+.catalog-card__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 18px;
+}
+
+.catalog-card__title {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.catalog-card__text {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  flex: 1;
+}
+
+.catalog-card__action {
+  width: 100%;
+  height: 42px;
+  margin-top: 20px;
+}
+
+.catalog-card__note {
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: var(--green);
+}
+
+/* ---- Tablet ---- */
+
+@media (max-width: 1024px) {
+  .catalog-card__title {
+    font-size: 20px;
+  }
+}
+
+/* ---- Mobile ---- */
+
+@media (max-width: 640px) {
+  .catalog-card__body {
+    padding: 16px;
+  }
+
+  .catalog-card__title {
+    font-size: 21px;
+  }
+
+  .catalog-card__text {
+    font-size: 12.5px;
+  }
+}
