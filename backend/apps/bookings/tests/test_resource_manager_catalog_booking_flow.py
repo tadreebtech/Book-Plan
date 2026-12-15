@@ -2,6 +2,7 @@ from collections.abc import Callable
 from datetime import datetime
 
 import pytest
+from django.test import override_settings
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
@@ -10,6 +11,7 @@ from apps.bookings.models import Booking, ModerationStatus, Resource, ResourceKi
 pytestmark = pytest.mark.django_db
 
 
+@override_settings(BOOKING_REQUIRE_ACTIVE_MANAGER=True)
 @pytest.mark.parametrize("kind", ResourceKind.values)
 def test_unassigned_resource_becomes_bookable_only_after_manager_assignment(
     kind: str,
@@ -55,3 +57,37 @@ def test_unassigned_resource_becomes_bookable_only_after_manager_assignment(
     created = client.post("/api/v1/bookings/", payload, format="json")
     assert created.status_code == 201
     assert Booking.objects.get(pk=created.json()["id"]).resource_id == resource.pk
+
+
+@override_settings(BOOKING_REQUIRE_ACTIVE_MANAGER=False)
+def test_unassigned_legacy_resource_stays_bookable_until_rollout(
+    listing_factory: Callable[..., Resource], user: User, times: tuple[datetime, datetime]
+) -> None:
+    resource = listing_factory(manager=None, moderation_status=ModerationStatus.APPROVED)
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    catalog = client.get("/api/v1/listings/")
+    assert catalog.status_code == 200
+    assert [row["id"] for row in catalog.json()["results"]] == [resource.pk]
+
+    start, end = times
+    result = client.post(
+        "/api/v1/bookings/",
+        {
+            "resource": resource.pk,
+            "start_at": start.isoformat(),
+            "end_at": end.isoformat(),
+            "guests": 1,
+        },
+        format="json",
+    )
+    assert result.status_code == 201
+    booking = Booking.objects.get(pk=result.json()["id"])
+    assert booking.resource_id == resource.pk
+
+    with override_settings(BOOKING_REQUIRE_ACTIVE_MANAGER=True):
+        assert client.get("/api/v1/listings/").json()["count"] == 0
+        assert Booking.objects.filter(pk=booking.pk, resource_id=resource.pk).exists()
+
+    assert client.get("/api/v1/listings/").json()["count"] == 1
