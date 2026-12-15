@@ -3,6 +3,7 @@ from datetime import timedelta
 import pytest
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
+from django.test import override_settings
 from django.utils import timezone
 
 from apps.bookings.selectors import bookable_resource_list
@@ -44,7 +45,13 @@ def test_manager_migration_preserves_existing_resources_and_bookings() -> None:
             assert list(migrated_resources.objects.order_by("pk").values()) == original_resources
             assert list(migrated_bookings.objects.order_by("pk").values()) == original_bookings
 
-        assert list(bookable_resource_list().values_list("pk", flat=True)) == [owned.pk]
+        with override_settings(BOOKING_REQUIRE_ACTIVE_MANAGER=False):
+            assert set(bookable_resource_list().values_list("pk", flat=True)) == {
+                owned.pk,
+                legacy.pk,
+            }
+        with override_settings(BOOKING_REQUIRE_ACTIVE_MANAGER=True):
+            assert list(bookable_resource_list().values_list("pk", flat=True)) == [owned.pk]
     finally:
         executor = MigrationExecutor(connection)
         executor.migrate(executor.loader.graph.leaf_nodes())
