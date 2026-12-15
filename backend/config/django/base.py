@@ -5,6 +5,7 @@ env.read_env(BASE_DIR.parent / ".env")
 SECRET_KEY = env("DJANGO_SECRET_KEY")
 DEBUG = env.bool("DEBUG", default=False)
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost"])
+BOOKING_REQUIRE_ACTIVE_MANAGER = env.bool("BOOKING_REQUIRE_ACTIVE_MANAGER", default=False)
 
 LOCAL_APPS = [
     "apps.accounts",

@@ -1,5 +1,6 @@
 from datetime import date, datetime, time
 
+from django.conf import settings
 from django.db.models import Q, QuerySet
 from django.utils import timezone
 
@@ -42,9 +43,9 @@ def resource_list(
 def _bookable_filter() -> Q:
     """Функция, описывающая условия, при которых объявление видно в каталоге и доступно для брони"""
 
-    has_active_provider = Q(manager__isnull=True) | Q(
-        manager__is_active=True, manager__role=Role.MANAGER
-    )
+    has_active_provider = Q(manager__is_active=True, manager__role=Role.MANAGER)
+    if not settings.BOOKING_REQUIRE_ACTIVE_MANAGER:
+        has_active_provider |= Q(manager__isnull=True)
     return has_active_provider & Q(
         moderation_status=ModerationStatus.APPROVED,
         status=ResourceStatus.ACTIVE,
