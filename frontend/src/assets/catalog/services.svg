@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Услуги">
+  <rect width="320" height="200" fill="#E6EFE5" />
+  <rect x="34" y="34" width="104" height="90" rx="8" fill="#B9D3BA" />
+  <rect x="70" y="146" width="182" height="10" rx="5" fill="#B9D3BA" />
+  <rect x="151" y="62" width="104" height="72" rx="8" fill="none" stroke="#2F6047" stroke-width="6" />
+  <circle cx="203" cy="91" r="10" fill="#2F6047" />
+  <path d="M187 116c0-9 7-15 16-15s16 6 16 15a4 4 0 0 1-4 4h-24a4 4 0 0 1-4-4Z" fill="#2F6047" />
+</svg>

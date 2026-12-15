@@ -30,6 +30,13 @@
   }
 }
 
+/* Current page/section — green, as in the catalog design. */
+.nav a.is-active,
+.mobile-nav__link.is-active {
+  color: var(--green);
+  font-weight: 500;
+}
+
 .header-actions {
   display: flex;
   align-items: center;

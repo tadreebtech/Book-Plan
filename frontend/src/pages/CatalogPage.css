@@ -1,0 +1,147 @@
+/**
+ * Catalog page styles — design 01 "Каталог — выбор категории".
+ * Palette: #2F6047 / #173A2A / #E6EFE5 / #F7F8F3.
+ */
+
+.catalog {
+  background: var(--page);
+  padding: 44px 0 80px;
+  min-height: 70vh;
+}
+
+.catalog__title {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 40px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.catalog__lead {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.catalog__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 32px;
+}
+
+/* ---- Loading state (design 01.2) ---- */
+
+.catalog-skeleton {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.catalog-skeleton__media {
+  aspect-ratio: 16 / 10;
+  background: var(--green-soft);
+}
+
+.catalog-skeleton__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+}
+
+.catalog-skeleton__line {
+  display: block;
+  height: 9px;
+  border-radius: 5px;
+  background: var(--green-soft);
+}
+
+.catalog-skeleton__line--title {
+  width: 55%;
+  height: 14px;
+  margin-bottom: 4px;
+}
+
+.catalog-skeleton__line--short {
+  width: 72%;
+}
+
+/* ---- Error state (design 01.3) ---- */
+
+.catalog-error {
+  --error-bg: #f9eaea;
+  --error-text: #a4403f;
+
+  margin-top: 32px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.catalog-error__label {
+  display: inline-block;
+  margin: 0;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: var(--error-bg);
+  color: var(--error-text);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.catalog-error__title {
+  margin: 14px 0 0;
+  font-family: var(--sans);
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.catalog-error__text {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.catalog-error .btn {
+  margin-top: 20px;
+}
+
+/* ---- Tablet ---- */
+
+@media (max-width: 1024px) {
+  .catalog__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .catalog__title {
+    font-size: 34px;
+  }
+}
+
+/* ---- Mobile ---- */
+
+@media (max-width: 640px) {
+  .catalog {
+    padding: 32px 0 56px;
+  }
+
+  .catalog__grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  .catalog__title {
+    font-size: 28px;
+  }
+
+  .catalog__lead {
+    font-size: 12.5px;
+  }
+}
