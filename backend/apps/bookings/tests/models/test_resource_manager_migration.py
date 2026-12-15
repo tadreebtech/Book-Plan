@@ -12,8 +12,8 @@ from apps.bookings.selectors import bookable_resource_list
 def test_manager_migration_preserves_existing_resources_and_bookings() -> None:
     """Функция, проверяющая миграцию и откат со старыми ресурсами, владельцами и бронями"""
 
-    before = [("bookings", "0009_resource_activation_log")]
-    after = [("bookings", "0010_resource_manager")]
+    before = [("bookings", "0010_resource_availability")]
+    after = [("bookings", "0011_resource_manager")]
     executor = MigrationExecutor(connection)
     try:
         old_apps = executor.migrate(before).apps
