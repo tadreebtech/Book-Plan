@@ -243,23 +243,31 @@ def test_catalog_ignores_provider_filter(
     "changes",
     [{"is_active": False}, {"role": Role.CLIENT}, {"role": Role.ADMIN}],
 )
+@pytest.mark.parametrize("require_manager", [False, True])
 def test_catalog_hides_listings_of_removed_provider(
-    changes: dict[str, object], listing_factory: Callable[..., Resource]
+    changes: dict[str, object],
+    listing_factory: Callable[..., Resource],
+    settings,
+    require_manager: bool,
 ) -> None:
     """Функция, проверяющая скрытие объявлений заблокированного или лишённого роли поставщика"""
 
     client = APIClient()
     client.force_authenticate(user=User.objects.create_user(username="client"))
+    settings.BOOKING_REQUIRE_ACTIVE_MANAGER = require_manager
     removed = User.objects.create_user(username="removed", role=Role.MANAGER)
     active = User.objects.create_user(username="active", role=Role.MANAGER)
     listing_factory(manager=removed, moderation_status=ModerationStatus.APPROVED)
     visible_with_manager = listing_factory(
         manager=active, moderation_status=ModerationStatus.APPROVED
     )
-    listing_factory(manager=None, moderation_status=ModerationStatus.APPROVED)
+    unassigned = listing_factory(manager=None, moderation_status=ModerationStatus.APPROVED)
     User.objects.filter(pk=removed.pk).update(**changes)
 
     response = client.get(CATALOG_URL)
 
     assert response.status_code == 200
-    assert {row["id"] for row in response.json()["results"]} == {visible_with_manager.pk}
+    expected = {visible_with_manager.pk}
+    if not require_manager:
+        expected.add(unassigned.pk)
+    assert {row["id"] for row in response.json()["results"]} == expected
