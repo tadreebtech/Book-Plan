@@ -105,7 +105,7 @@ def test_list_shows_only_owned_resources(
 
     other_manager = User.objects.create_user(username="other_manager", role=Role.MANAGER)
     listing_factory(manager=other_manager)
-    listing_factory()
+    listing_factory(manager=None)
     inactive = listing_factory(manager=owned_resource.manager, is_active=False)
 
     response = manager_client.get(RESOURCES_URL, {"page_size": 1})
