@@ -32,9 +32,8 @@ class ModerationStatus(models.TextChoices):
 
 
 class BookingStatus(models.TextChoices):
-    """Класс, перечисляющий состояния брони"""
+    """Класс, перечисляющий состояния брони: действует, отменена, завершена"""
 
-    PENDING = "PENDING", "Ожидает подтверждения"
     CONFIRMED = "CONFIRMED", "Подтверждено"
     CANCELLED = "CANCELLED", "Отменено"
     COMPLETED = "COMPLETED", "Завершено"

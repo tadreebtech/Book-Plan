@@ -3,7 +3,6 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Q
 from django.utils import timezone
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
@@ -428,8 +427,7 @@ def resource_delete(*, manager: User, resource_id: int) -> None:
 
     resource = _manager_resource_for_update(manager=manager, resource_id=resource_id)
     active_bookings = resource.bookings.filter(
-        Q(status=BookingStatus.PENDING)
-        | Q(status=BookingStatus.CONFIRMED, end_at__gt=timezone.now())
+        status=BookingStatus.CONFIRMED, end_at__gt=timezone.now()
     )
     if active_bookings.exists():
         raise ResourceHasActiveBookings()

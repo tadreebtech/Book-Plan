@@ -21,7 +21,7 @@ class ResourceHasActiveBookings(APIException):
     """Класс, сообщающий об активных бронях, препятствующих удалению ресурса"""
 
     status_code = 409
-    default_detail = "The resource has pending or confirmed bookings."
+    default_detail = "The resource has confirmed bookings."
     default_code = "RESOURCE_HAS_ACTIVE_BOOKINGS"
 
 

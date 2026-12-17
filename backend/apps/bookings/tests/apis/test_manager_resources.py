@@ -238,15 +238,13 @@ def test_manager_can_patch_legacy_resource(
     assert response.json()["price"] is None
 
 
-@pytest.mark.parametrize("booking_status", [BookingStatus.PENDING, BookingStatus.CONFIRMED])
 def test_delete_conflicts_with_active_bookings(
     manager_client: APIClient,
     owned_resource: Resource,
     user: User,
     times: tuple[datetime, datetime],
-    booking_status: str,
 ) -> None:
-    """Функция, проверяющая запрет удаления при ожидающей или подтверждённой брони"""
+    """Функция, проверяющая запрет удаления при действующей подтверждённой брони"""
 
     booking = Booking.objects.create(
         resource=owned_resource,
@@ -254,19 +252,19 @@ def test_delete_conflicts_with_active_bookings(
         start_at=times[0],
         end_at=times[1],
         guests=1,
-        status=booking_status,
+        status=BookingStatus.CONFIRMED,
     )
     response = manager_client.delete(f"{RESOURCES_URL}{owned_resource.pk}/")
     assert response.status_code == 409
     assert response.json() == {
         "code": "RESOURCE_HAS_ACTIVE_BOOKINGS",
-        "message": "The resource has pending or confirmed bookings.",
+        "message": "The resource has confirmed bookings.",
         "details": {},
     }
     owned_resource.refresh_from_db()
     booking.refresh_from_db()
     assert owned_resource.is_active is True
-    assert booking.status == booking_status
+    assert booking.status == BookingStatus.CONFIRMED
     assert not ResourceActivationLog.objects.filter(resource_id=owned_resource.pk).exists()
 
 

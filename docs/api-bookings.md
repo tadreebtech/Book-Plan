@@ -20,7 +20,7 @@
 ```
 
 `resource_kind` принимает `UNIVERSITY_ROOM`, `RESTAURANT_TABLE`, `HOTEL_ROOM`, `status` —
-`PENDING`, `CONFIRMED`, `CANCELLED`, `COMPLETED`. Статус считается при чтении: подтверждённая бронь,
+`CONFIRMED`, `CANCELLED`, `COMPLETED`. Статус считается при чтении: подтверждённая бронь,
 у которой `end_at` уже прошёл, возвращается как `COMPLETED`, хотя в базе остаётся `CONFIRMED`.
 
 ## Список
