@@ -4,9 +4,12 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.accounts.models import Role
 from apps.accounts.permissions import IsManagerRole
+from apps.bookings.apis import BookingDetailApi, BookingListApi, ProviderListingListApi
 from apps.bookings.models import Category, Resource
-from apps.bookings.selectors import resource_get, resource_list
+from apps.bookings.permissions import IsResourceManager
+from apps.bookings.selectors import booking_get, booking_list, resource_get, resource_list
 from apps.bookings.services import resource_create, resource_delete, resource_update
 from apps.common.apis import parse_object_id
 from apps.common.pagination import MAX_DB_ID, PaginationInputSerializer, paginated_response_data
@@ -135,3 +138,76 @@ class ManagerResourceDeleteApi(ManagerResourceApi):
 
         resource_delete(manager=request.user, resource_id=parse_object_id(resource_id))
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ProviderListingDetailApi(APIView):
+    """Класс, возвращающий менеджеру карточку своего ресурса, а администратору любого"""
+
+    permission_classes = [IsResourceManager]
+
+    class OutputSerializer(ProviderListingListApi.OutputSerializer):
+        """Класс, представляющий ресурс кабинета менеджера"""
+
+    def get(self, request: Request, resource_id: str) -> Response:
+        """Метод, возвращающий ресурс после проверки прав на него"""
+
+        resource = resource_get(resource_id=parse_object_id(resource_id))
+        if resource is None:
+            raise NotFound()
+        self.check_object_permissions(request, resource)
+        return Response(self.OutputSerializer(resource).data)
+
+
+class ProviderBookingListApi(APIView):
+    """Класс, возвращающий входящие брони только по ресурсам текущего менеджера"""
+
+    permission_classes = [IsResourceManager]
+
+    class InputSerializer(BookingListApi.InputSerializer):
+        """Класс, проверяющий фильтры входящих броней"""
+
+    class OutputSerializer(BookingListApi.OutputSerializer):
+        """Класс, представляющий входящую бронь в списке менеджера"""
+
+    def get(self, request: Request) -> Response:
+        """Метод, возвращающий страницу броней с ограничением по владельцу на сервере"""
+
+        serializer = self.InputSerializer(data=request.query_params.dict())
+        serializer.is_valid(raise_exception=True)
+        params = serializer.validated_data
+        provider_id = params.get("provider") if request.user.role == Role.ADMIN else request.user.pk
+        bookings = booking_list(
+            provider_id=provider_id,
+            client_id=params.get("client"),
+            status=params.get("status"),
+            date_from=params.get("date_from"),
+            date_to=params.get("date_to"),
+            category=params.get("category"),
+            ordering=params["ordering"],
+        )
+        return Response(
+            paginated_response_data(
+                queryset=bookings,
+                serializer_class=self.OutputSerializer,
+                page=params["page"],
+                page_size=params["page_size"],
+            )
+        )
+
+
+class ProviderBookingDetailApi(APIView):
+    """Класс, возвращающий карточку входящей брони с проверкой владельца ресурса"""
+
+    permission_classes = [IsResourceManager]
+
+    class OutputSerializer(BookingDetailApi.OutputSerializer):
+        """Класс, представляющий карточку входящей брони менеджеру ресурса"""
+
+    def get(self, request: Request, booking_id: str) -> Response:
+        """Метод, возвращающий бронь после явной проверки объектных прав"""
+
+        booking = booking_get(booking_id=parse_object_id(booking_id))
+        if booking is None:
+            raise NotFound()
+        self.check_object_permissions(request, booking)
+        return Response(self.OutputSerializer(booking).data)

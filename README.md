@@ -118,6 +118,8 @@ Book-Plan/
 
 - [Брони клиента](docs/api-bookings.md)
 - [Каталог и объявления менеджера](docs/api-listing-catalog.md)
+- [Ресурсы менеджера](docs/api-manager-resources.md)
+- [Ресурс и входящие брони менеджера](docs/api-provider-bookings.md)
 - [Пользователи](docs/api-admin-users.md)
 - [Брони платформы](docs/api-admin-bookings.md)
 - [Объявления](docs/api-admin-listings.md)
