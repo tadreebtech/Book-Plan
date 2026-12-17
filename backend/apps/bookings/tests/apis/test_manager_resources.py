@@ -23,10 +23,10 @@ RESOURCES_URL = "/api/v1/manager/resources/"
 
 
 @pytest.fixture
-def manager() -> User:
-    """Функция, создающая менеджера ресурсов"""
+def manager(resource_manager: User) -> User:
+    """Функция, возвращающая общего менеджера ресурсов, владельца объявлений из listing_factory"""
 
-    return User.objects.create_user(username="resource_manager", role=Role.MANAGER)
+    return resource_manager
 
 
 @pytest.fixture
