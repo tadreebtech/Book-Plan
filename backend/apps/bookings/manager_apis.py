@@ -4,12 +4,11 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.models import Role
 from apps.accounts.permissions import IsManagerRole
 from apps.bookings.apis import BookingDetailApi, BookingListApi, ProviderListingListApi
 from apps.bookings.models import Category, Resource
 from apps.bookings.permissions import IsResourceManager
-from apps.bookings.selectors import booking_get, booking_list, resource_get, resource_list
+from apps.bookings.selectors import booking_get, provider_booking_list, resource_get, resource_list
 from apps.bookings.services import resource_create, resource_delete, resource_update
 from apps.common.apis import parse_object_id
 from apps.common.pagination import MAX_DB_ID, PaginationInputSerializer, paginated_response_data
@@ -166,6 +165,8 @@ class ProviderBookingListApi(APIView):
     class InputSerializer(BookingListApi.InputSerializer):
         """Класс, проверяющий фильтры входящих броней"""
 
+        search = serializers.CharField(allow_blank=True, max_length=255, default="")
+
     class OutputSerializer(BookingListApi.OutputSerializer):
         """Класс, представляющий входящую бронь в списке менеджера"""
 
@@ -175,15 +176,16 @@ class ProviderBookingListApi(APIView):
         serializer = self.InputSerializer(data=request.query_params.dict())
         serializer.is_valid(raise_exception=True)
         params = serializer.validated_data
-        provider_id = params.get("provider") if request.user.role == Role.ADMIN else request.user.pk
-        bookings = booking_list(
-            provider_id=provider_id,
+        bookings = provider_booking_list(
+            user=request.user,
+            provider_id=params.get("provider"),
             client_id=params.get("client"),
             status=params.get("status"),
             date_from=params.get("date_from"),
             date_to=params.get("date_to"),
             category=params.get("category"),
             ordering=params["ordering"],
+            search=params["search"],
         )
         return Response(
             paginated_response_data(
