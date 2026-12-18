@@ -100,7 +100,6 @@
 .manager-calendar .fc .calendar-cancelled {
   text-decoration: line-through;
   color: white;
-  opacity: 0.65;
 }
 
 .manager-calendar .fc .fc-col-header-cell {

@@ -1,3 +1,5 @@
+import { within } from '@testing-library/dom'
+import userEvent from '@testing-library/user-event'
 import FullCalendar from '@fullcalendar/react'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -83,6 +85,39 @@ describe('Календарь менеджера TG-150', () => {
       select.dispatchEvent(new Event('change', { bubbles: true }))
     })
   }
+
+  it('даёт открыть событие без мыши и возвращает фокус после отмены TG-152', async () => {
+    const user = userEvent.setup()
+    await render()
+    const page = within(container)
+    const blockButton = page.getByRole('button', { name: /Блокировка.*Зал.*12:00.*Ремонт/ })
+    expect(blockButton.tabIndex).toBe(0)
+    expect(
+      page.getByRole('button', { name: /Бронирование.*Анна Петрова.*Зал.*10:00/ }).tabIndex,
+    ).toBe(0)
+    blockButton.focus()
+    await act(async () => user.keyboard('{Enter}'))
+    const dialog = page.getByRole('dialog', { name: 'Удалить блокировку?' })
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Отмена' }))
+    await act(async () => user.keyboard('{Enter}'))
+    expect(page.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(blockButton)
+    expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'DELETE')).toBe(false)
+  })
+
+  it('открывает подписанную форму блокировки без выбора ячейки мышью TG-152', async () => {
+    const user = userEvent.setup()
+    await render()
+    const page = within(container)
+    page.getByRole('button', { name: 'Создать блокировку' }).focus()
+    await act(async () => user.keyboard('{Enter}'))
+    const dialog = within(page.getByRole('dialog', { name: 'Новая блокировка' }))
+    expect(document.activeElement).toBe(dialog.getByRole('combobox', { name: 'Ресурс' }))
+    for (const label of ['Начало', 'Окончание', 'Причина (необязательно)']) {
+      await act(async () => user.tab())
+      expect(document.activeElement).toBe(dialog.getByLabelText(label))
+    }
+  })
 
   it('открывает маршрут через проверку сессии менеджера', async () => {
     window.history.replaceState({}, '', '/manager/calendar/')

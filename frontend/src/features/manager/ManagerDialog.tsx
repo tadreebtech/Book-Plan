@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import './manager-dialog.css'
 
@@ -11,10 +11,16 @@ interface DialogProps {
 
 export default function ManagerDialog({ title, busy, close, children }: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current!
+    const opener = document.activeElement
     element.showModal()
-    return () => element.close()
+    // В форме начинаем с выбора ресурса, при подтверждении — с безопасного действия.
+    element.querySelector<HTMLElement>('select:not([disabled]), button:not([disabled])')?.focus()
+    return () => {
+      element.close()
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+    }
   }, [])
 
   return (
