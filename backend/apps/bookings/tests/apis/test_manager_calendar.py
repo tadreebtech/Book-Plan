@@ -165,3 +165,24 @@ def test_only_active_managers_allowed(role):
     response = client.get(URL, PERIOD)
     assert response.status_code == 403
     assert response.json()["code"] == ("ACCESS_DENIED" if role else "UNAUTHORIZED")
+
+
+def test_calendar_block_lifecycle_and_booking_details(manager_client, resource, client_user, times):
+    """Карточка, создание и удаление блокировки работают с ID из календаря."""
+    start, end = times
+    booking = Booking.objects.create(
+        resource=resource, user=client_user, start_at=start, end_at=end, guests=2
+    )
+    query = {"start": start.isoformat(), "end": end.isoformat(), "resource_id": resource.pk}
+    blocks = f"/api/v1/manager/resources/{resource.pk}/blocks/"
+    payload = {"start_at": query["start"], "end_at": query["end"], "reason": "Ремонт"}
+    created = manager_client.post(blocks, payload, format="json")
+    assert created.status_code == 201
+    booking_event, block_event = manager_client.get(URL, query).json()
+    assert block_event["id"] == created.json()["id"]
+    details = manager_client.get(f"/api/v1/provider/bookings/{booking_event['id']}/")
+    assert details.status_code == 200
+    assert details.json()["client"]["email"] == client_user.email
+    assert details.json()["id"] == booking.pk
+    assert manager_client.delete(f"{blocks}{block_event['id']}/").status_code == 204
+    assert manager_client.get(URL, query).json() == [booking_event]

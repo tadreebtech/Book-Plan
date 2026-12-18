@@ -120,3 +120,76 @@
     min-height: 40px;
   }
 }
+
+.manager-calendar .fc .fc-event,
+.manager-calendar .fc .fc-daygrid-day,
+.manager-calendar .fc .fc-timegrid-slot {
+  cursor: pointer;
+}
+
+.manager-calendar .fc .fc-event:hover,
+.manager-calendar .fc .fc-event:focus-visible {
+  filter: brightness(0.85);
+}
+
+.calendar-info .manager-button {
+  margin-left: auto;
+}
+
+.calendar-dialog {
+  width: min(460px, calc(100% - 32px));
+  max-height: 90dvh;
+  overflow: auto;
+  padding: clamp(18px, 5vw, 32px);
+  border: none;
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 24px 60px #10241c26;
+}
+
+.calendar-dialog::backdrop {
+  background: #12281f70;
+}
+
+.calendar-dialog h2 {
+  margin: 8px 0 22px;
+  font-size: 28px;
+}
+
+.calendar-dialog fieldset,
+.calendar-dialog dl {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+  margin: 0 0 24px;
+  padding: 0;
+  border: 0;
+}
+
+.calendar-dialog dl {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.calendar-dialog dt {
+  color: var(--muted);
+}
+
+.calendar-dialog dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.calendar-dialog .manager-actions {
+  justify-content: flex-end;
+}
+
+.calendar-warning {
+  background: #fff5d9;
+  color: #745021;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 20px;
+}

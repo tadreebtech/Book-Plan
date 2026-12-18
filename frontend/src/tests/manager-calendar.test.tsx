@@ -1,9 +1,11 @@
+import FullCalendar from '@fullcalendar/react'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DateTime } from 'luxon'
 import CalendarPage from '../features/manager/calendar/CalendarPage'
-import { response } from './apiFixtures'
+import App from '../App'
+import { managerSession, response } from './apiFixtures'
 
 const zone = 'Europe/Moscow'
 const day = DateTime.now().setZone(zone).startOf('day')
@@ -56,6 +58,8 @@ describe('Календарь менеджера TG-150', () => {
     await act(async () => root.unmount())
     container.remove()
     fetchMock.mockReset()
+    window.history.replaceState({}, '', '/')
+    vi.restoreAllMocks()
     vi.unstubAllGlobals()
   })
 
@@ -79,6 +83,24 @@ describe('Календарь менеджера TG-150', () => {
       select.dispatchEvent(new Event('change', { bubbles: true }))
     })
   }
+
+  it('открывает маршрут через проверку сессии менеджера', async () => {
+    window.history.replaceState({}, '', '/manager/calendar/')
+    fetchMock.mockResolvedValueOnce(response(managerSession))
+    await act(async () => root.render(<App />))
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/auth/session/')
+    expect(container.querySelector('nav [aria-current=page]')?.textContent).toBe('Календарь')
+    expect(container.querySelector('h1')?.textContent).toBe('Календарь')
+    expect(container.querySelector('.fc-event.calendar-booking')).not.toBeNull()
+  })
+
+  it('не запрашивает календарь без роли менеджера', async () => {
+    window.history.replaceState({}, '', '/manager/calendar')
+    fetchMock.mockResolvedValueOnce(response({ user: null }))
+    await act(async () => root.render(<App />))
+    expect(container.textContent).toContain('Доступ только поставщикам')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
 
   it('показывает события с одинаковыми ID и московским временем за видимые дни', async () => {
     await render()
@@ -141,5 +163,146 @@ describe('Календарь менеджера TG-150', () => {
     expect(container.querySelector('[role=alert]')).not.toBeNull()
     await click('[role=alert] button')
     expect(container.querySelector('.fc-event.calendar-block')).not.toBeNull()
+  })
+
+  it('показывает карточку входящей брони и повторяет запрос после сбоя', async () => {
+    await render()
+    fetchMock.mockResolvedValueOnce(response({}, 500))
+    await click('.fc-event.calendar-booking')
+    expect(fetchMock.mock.lastCall?.[0]).toBe('/api/v1/provider/bookings/8/')
+    expect(container.querySelector('dialog [role=alert]')).not.toBeNull()
+    fetchMock.mockResolvedValueOnce(
+      response({
+        id: 8,
+        client: { name: 'Анна Петрова', email: 'anna@example.org' },
+        resource: { name: 'Зал' },
+        guests: 3,
+        status: 'CONFIRMED',
+        created_at: booking.start,
+        period: { start_at: booking.start, end_at: booking.end },
+      }),
+    )
+    await click('dialog [role=alert] button')
+    const text = container.querySelector('dialog')!.textContent
+    for (const value of [
+      '№8',
+      'Анна Петрова',
+      'Зал',
+      'anna@example.org',
+      '10:00',
+      '11:00',
+      'Подтверждено',
+      'Гостей3',
+    ]) {
+      expect(text).toContain(value)
+    }
+    await click('dialog .manager-actions button')
+    expect(container.querySelector('dialog')).toBeNull()
+  })
+
+  it('отменяет удаление, сохраняет диалог при ошибке, обновляет сетку после DELETE', async () => {
+    await render()
+    await click('.fc-event.calendar-block')
+    expect(container.querySelector('dialog')?.textContent).toContain('Ремонт')
+    await click('dialog button[type=button]')
+    expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'DELETE')).toBe(false)
+    await click('.fc-event.calendar-block')
+    fetchMock.mockResolvedValueOnce(response({}, 500))
+    await click('dialog button[type=submit]')
+    expect(container.querySelector('dialog [role=alert]')).not.toBeNull()
+    fetchMock.mockResolvedValueOnce(response(null, 204)).mockResolvedValueOnce(response([booking]))
+    await click('dialog button[type=submit]')
+    const [url, options] = fetchMock.mock.calls.at(-2)!
+    expect(url).toBe('/api/v1/manager/resources/1/blocks/8/')
+    expect(options?.method).toBe('DELETE')
+    expect(container.querySelector('dialog')).toBeNull()
+    expect(container.querySelector('.fc-event.calendar-block')).toBeNull()
+    expect(container.querySelector('.fc-event.calendar-booking')).not.toBeNull()
+  })
+
+  function field(name: string) {
+    return container.querySelector<HTMLInputElement>(`dialog [name="${name}"]`)!
+  }
+
+  // happy-dom не рассчитывает координаты сетки. Передаём выбранную ячейку через API FullCalendar.
+  async function selectSlot(date: DateTime, allDay: boolean) {
+    const mounted = vi.spyOn(FullCalendar.prototype, 'componentDidMount')
+    await render()
+    const instance = mounted.mock.instances[0] as unknown as FullCalendar
+    mounted.mockRestore()
+    if (!allDay) await click('.fc-timeGridWeek-button')
+    await filter('1')
+    const api = instance.getApi()
+    await act(async () => {
+      api.getOption('dateClick')!({
+        date: date.toJSDate(),
+        dateStr: date.toISO()!,
+        allDay,
+        dayEl: container,
+        jsEvent: new MouseEvent('click'),
+        view: api.view,
+      })
+    })
+  }
+
+  it.each([true, false])(
+    'заполняет выбранный день или слот и фильтр ресурса (allDay=%s)',
+    async (allDay) => {
+      const selected = day.plus({ days: 2, hours: 16, minutes: 30 })
+      await selectSlot(selected, allDay)
+      expect(field('resource').value).toBe('1')
+      expect(field('start').value).toBe(selected.toISODate() + (allDay ? 'T09:00' : 'T16:30'))
+      expect(field('end').value).toBe(selected.toISODate() + (allDay ? 'T10:00' : 'T17:30'))
+      const before = query().toString()
+      const created = { ...block, id: 9, title: 'Проверка', reason: 'Проверка' }
+      field('reason').value = 'Проверка'
+      fetchMock
+        .mockResolvedValueOnce(response([]))
+        .mockResolvedValueOnce(response({ id: 9 }, 201))
+        .mockResolvedValueOnce(response([booking, created]))
+      await click('dialog button[type=submit]')
+      const [url, options] = fetchMock.mock.calls.at(-2)!
+      expect(url).toBe('/api/v1/manager/resources/1/blocks/')
+      expect(options?.method).toBe('POST')
+      expect(JSON.parse(String(options?.body)).start_at).toBe(
+        selected.toISODate() + (allDay ? 'T09:00' : 'T16:30') + ':00.000+03:00',
+      )
+      expect(container.querySelector('dialog')).toBeNull()
+      expect(query().toString()).toBe(before)
+      if (allDay)
+        expect(container.querySelector('.fc-event.calendar-block')?.textContent).toContain(
+          'Проверка',
+        )
+    },
+  )
+
+  it('проверяет даты, предупреждает о пересечении, сохраняет данные при ошибке POST', async () => {
+    await render()
+    await click('.calendar-info button')
+    expect(field('resource').value).toBe('')
+    field('resource').value = '2'
+    field('reason').value = 'Проверка'
+    field('start').value = '2020-01-10T10:00'
+    field('end').value = '2020-01-10T09:00'
+    await click('dialog button[type=submit]')
+    expect(container.querySelector('dialog [role=alert]')?.textContent).toContain('позже начала')
+    field('end').value = '2020-01-10T11:00'
+    await click('dialog button[type=submit]')
+    expect(container.querySelector('dialog [role=alert]')?.textContent).toContain('в прошлом')
+    const future = day.plus({ years: 1 }).toISODate()
+    field('start').value = future + 'T10:00'
+    field('end').value = future + 'T11:00'
+    await click('dialog button[type=submit]')
+    expect(query().get('resource_id')).toBe('2')
+    expect(query().get('start')).toBe(future + 'T10:00:00.000+03:00')
+    expect(container.querySelector('dialog [role=alert]')?.textContent).toContain('уже есть')
+    expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false)
+    fetchMock.mockResolvedValueOnce(response({}, 400))
+    await click('dialog button[type=submit]')
+    expect(fetchMock.mock.lastCall?.[0]).toBe('/api/v1/manager/resources/2/blocks/')
+    expect(JSON.parse(String(fetchMock.mock.lastCall?.[1]?.body)).reason).toBe('Проверка')
+    expect(container.querySelector('dialog [role=alert]')).not.toBeNull()
+    expect(field('reason').value).toBe('Проверка')
+    expect(field('resource').value).toBe('2')
   })
 })

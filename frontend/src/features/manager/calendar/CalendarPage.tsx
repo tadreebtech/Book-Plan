@@ -12,6 +12,9 @@ import { managerResources } from '../../../services/managerResources'
 import { ManagerLoading } from '../ManagerAccess'
 import { managerErrorMessage } from '../managerError'
 import type { ManagerResource } from '../resourceTypes'
+import CalendarDialog from './CalendarDialog'
+import type { Selection } from './CalendarDialog'
+import { slotStart, zone } from './calendarTime'
 import './calendar.css'
 
 const plugins = [dayGrid, timeGrid, luxon, interaction]
@@ -79,6 +82,8 @@ interface EventResult {
 }
 
 function CalendarView({ resources }: { resources: ManagerResource[] }) {
+  const [notice, setNotice] = useState('')
+  const [selection, setSelection] = useState<Selection>()
   const [period, setPeriod] = useState<Period>()
   const [resourceId, setResourceId] = useState<number>()
   const [revision, setRevision] = useState(0)
@@ -111,6 +116,11 @@ function CalendarView({ resources }: { resources: ManagerResource[] }) {
     )
   }
 
+  function openSlot(date: Date, allDay: boolean) {
+    if (resources.length)
+      setSelection({ type: 'create', start: slotStart(date, allDay), resourceId })
+  }
+
   return (
     <section className="manager-calendar">
       <div className="manager-heading">
@@ -134,6 +144,26 @@ function CalendarView({ resources }: { resources: ManagerResource[] }) {
           </select>
         </label>
       </div>
+      {selection && (
+        <CalendarDialog
+          selection={selection}
+          resources={resources}
+          close={() => setSelection(undefined)}
+          saved={() => {
+            setNotice(selection.type === 'block' ? 'Блокировка удалена.' : 'Блокировка создана.')
+            setSelection(undefined)
+            refresh()
+          }}
+        />
+      )}
+      {notice && (
+        <div className="manager-notice" role="status">
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNotice('')}>
+            Закрыть
+          </button>
+        </div>
+      )}
       <div className="calendar-panel">
         <div className="calendar-info">
           <span className="calendar-key calendar-booking">Бронирование</span>
@@ -145,12 +175,25 @@ function CalendarView({ resources }: { resources: ManagerResource[] }) {
                 ? 'Нет событий за этот период'
                 : ''}
           </span>
+          {resources.length ? (
+            <button
+              type="button"
+              className="manager-button"
+              onClick={() => openSlot(new Date(), true)}
+            >
+              Создать блокировку
+            </button>
+          ) : (
+            <a className="manager-button" href="/manager/resources/new">
+              Создать ресурс
+            </a>
+          )}
         </div>
         {current?.error && <LoadError message={current.error} retry={refresh} />}
         <FullCalendar
           plugins={plugins}
           locale={ru}
-          timeZone="Europe/Moscow"
+          timeZone={zone}
           firstDay={1}
           headerToolbar={toolbar}
           initialView="dayGridMonth"
@@ -162,6 +205,9 @@ function CalendarView({ resources }: { resources: ManagerResource[] }) {
           allDaySlot={false}
           nowIndicator
           dayMaxEvents={3}
+          eventInteractive
+          eventClick={({ event }) => setSelection(event.extendedProps.item)}
+          dateClick={({ date, allDay }) => openSlot(date, allDay)}
           datesSet={showPeriod}
           events={current?.events ?? []}
         />

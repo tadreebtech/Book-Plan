@@ -44,3 +44,26 @@ export async function calendarEvents(
     throw new ApiError(200, 'INVALID_RESPONSE')
   return events
 }
+
+export interface BookingDetails {
+  id: number
+  client: { name: string; email: string }
+  resource: { name: string }
+  period: { start_at: string; end_at: string }
+  status: 'CONFIRMED' | 'COMPLETED' | 'CANCELLED'
+  guests: number
+  created_at: string
+}
+
+export async function incomingBooking(id: number, signal: AbortSignal): Promise<BookingDetails> {
+  const item = await apiRequest<BookingDetails>(`/provider/bookings/${id}/`, { signal })
+  if (
+    item?.id !== id ||
+    !item.client?.name ||
+    !item.resource?.name ||
+    !(Date.parse(item.period?.start_at) < Date.parse(item.period?.end_at))
+  ) {
+    throw new ApiError(200, 'INVALID_RESPONSE')
+  }
+  return item
+}
