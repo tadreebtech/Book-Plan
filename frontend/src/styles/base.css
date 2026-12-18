@@ -152,6 +152,10 @@ h2 {
     display: none;
   }
 
+  .page :is(h1, h2, h3) {
+    text-wrap: balance;
+  }
+
   .hero__actions .btn {
     min-height: 48px;
     font-size: 14px;

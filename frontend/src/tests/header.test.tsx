@@ -16,7 +16,7 @@ describe('Мобильная навигация', () => {
     container = document.createElement('div')
     document.body.append(container)
     root = createRoot(container)
-    await act(async () => root.render(<Header isCatalog={false} />))
+    await act(async () => root.render(<Header hash="" />))
     toggle = container.querySelector('.menu-toggle')!
     await act(async () => toggle.click())
     expect(toggle.getAttribute('aria-expanded')).toBe('true')

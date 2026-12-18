@@ -209,6 +209,7 @@ describe('Часы работы ресурса: страница (TG-165)', () =
     await submit()
 
     expect(puts).toHaveLength(0)
+    expect(document.activeElement?.getAttribute('aria-invalid')).toBe('true')
     expect(container.textContent).toContain('Начало должно быть раньше окончания.')
     expect(container.querySelector('[role="alert"]')?.textContent).toContain('Исправьте ошибки')
   })

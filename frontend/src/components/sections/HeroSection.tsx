@@ -1,6 +1,7 @@
 import { BOOKINGS_PREVIEW_NOTE } from '../../data/bookings'
 import BookingsCard from '../bookings/BookingsCard'
 import Button from '../ui/Button'
+import Lines from '../ui/Lines'
 import './HeroSection.css'
 
 export default function HeroSection() {
@@ -14,10 +15,7 @@ export default function HeroSection() {
           </p>
 
           <h1>
-            Бронируйте
-            <br />
-            помещения, услуги
-            <br />и заведения
+            <Lines lines={['Бронируйте', 'помещения, услуги', 'и заведения']} />
           </h1>
 
           <p className="hero__lead">

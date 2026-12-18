@@ -9,12 +9,7 @@ export default function CategoriesSection() {
       <div className="container">
         <SectionHeader
           eyebrow="Категории"
-          title={
-            <>
-              Один каталог —<br />
-              разные задачи
-            </>
-          }
+          title={<Lines lines={['Один каталог —', 'разные задачи']} />}
           lead="Выберите помещение, специалиста или заведение. Оборудование в аренду ищите в разделе услуг."
         />
 

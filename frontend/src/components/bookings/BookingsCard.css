@@ -31,6 +31,7 @@
 .tab {
   border: 0;
   border-radius: 6px;
+  min-height: 34px;
   padding: 5px 10px;
   background: transparent;
   font-size: 11px;
@@ -40,14 +41,13 @@
     color 0.18s ease;
 }
 
-.tab--active {
+.tab[aria-pressed='true'] {
   background: var(--green-soft);
   color: var(--green-dark);
-  font-weight: 500;
 }
 
 @media (hover: hover) {
-  .tab:not(.tab--active):hover {
+  .tab[aria-pressed='false']:hover {
     background: var(--page);
     color: var(--ink);
   }
@@ -90,6 +90,11 @@
 }
 
 @media (max-width: 640px) {
+  .tab {
+    min-height: 40px;
+    flex: 1 1 auto;
+  }
+
   .bcard__head {
     padding: 16px 16px 12px;
   }

@@ -229,6 +229,7 @@ describe('Форма ресурса: TG-161', () => {
 
     await submit()
 
+    expect(document.activeElement?.id).toBe('resource-name')
     expect(container.querySelector('#resource-price-error')?.textContent).toBe('Недопустимая цена.')
     expect(container.querySelector('#resource-name-error')?.textContent).toBe('Проверьте название.')
     expect((container.querySelector('#resource-name') as HTMLInputElement).value).toBe(

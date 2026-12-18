@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import type { ReactElement } from 'react'
 import Footer from './components/layout/Footer'
 import Header from './components/layout/Header'
@@ -19,25 +19,18 @@ function PublicApp(): ReactElement {
 
   const isCatalog = hash === '#catalog'
 
-  useEffect(() => {
-    if (isCatalog) {
+  // При переходе из каталога нужная секция появляется только после отрисовки главной.
+  useLayoutEffect(() => {
+    if (isCatalog || hash === '#top') {
       window.scrollTo(0, 0)
-      return
+    } else if (hash) {
+      document.getElementById(hash.slice(1))?.scrollIntoView()
     }
-
-    if (!hash || hash === '#top') return
-
-    const id = hash.slice(1)
-    const timer = window.setTimeout(() => {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
-    }, 0)
-
-    return () => window.clearTimeout(timer)
   }, [hash, isCatalog])
 
   return (
     <div className="page" id="top">
-      <Header isCatalog={isCatalog} />
+      <Header hash={hash} />
 
       <main>{isCatalog ? <CatalogPage /> : <HomePage />}</main>
 

@@ -7,7 +7,12 @@ export interface LinesProps {
 export default function Lines({ lines }: LinesProps) {
   return lines.map((line, index) => (
     <Fragment key={line}>
-      {index > 0 && <br />}
+      {index > 0 && (
+        <>
+          {' '}
+          <br className="desktop-only" />
+        </>
+      )}
       {line}
     </Fragment>
   ))

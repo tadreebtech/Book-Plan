@@ -17,7 +17,8 @@ function AuthActions() {
   )
 }
 
-export default function Header({ isCatalog }: { isCatalog: boolean }) {
+export default function Header({ hash }: { hash: string }) {
+  const isCatalog = hash === '#catalog'
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   const actions = useRef<HTMLDivElement>(null)
@@ -49,26 +50,27 @@ export default function Header({ isCatalog }: { isCatalog: boolean }) {
     }
   }, [isMenuOpen])
 
-  const isActive = (href: string) => isCatalog && href === '#catalog'
+  function navigation(mobile: boolean) {
+    return NAV_LINKS.map(({ href, label }) => (
+      <a
+        key={href}
+        href={href}
+        className={mobile ? 'mobile-nav__link' : undefined}
+        aria-current={href === hash ? (isCatalog ? 'page' : 'location') : undefined}
+        onClick={() => setIsMenuOpen(false)}
+      >
+        {label}
+      </a>
+    ))
+  }
 
   return (
     <header className="site-header">
       <div className="container site-header__inner">
         <Logo variant={isCatalog ? 'badge' : undefined} />
 
-        {/* Clicking "Каталог" navigates to #catalog and shows the catalog homepage. */}
         <nav className="nav" aria-label="Основная навигация">
-          {NAV_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className={isActive(link.href) ? 'is-active' : undefined}
-              aria-current={isActive(link.href) ? 'page' : undefined}
-              onClick={() => setIsMenuOpen(false)}
-            >
-              {link.label}
-            </a>
-          ))}
+          {navigation(false)}
         </nav>
 
         <div className="header-actions" ref={actions}>
@@ -88,17 +90,7 @@ export default function Header({ isCatalog }: { isCatalog: boolean }) {
           {isMenuOpen && (
             <div className="mobile-menu" id="mobile-menu">
               <nav className="mobile-nav" aria-label="Навигация (мобильное меню)">
-                {NAV_LINKS.map((link) => (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    className={`mobile-nav__link ${isActive(link.href) ? 'is-active' : ''}`}
-                    aria-current={isActive(link.href) ? 'page' : undefined}
-                    onClick={() => setIsMenuOpen(false)}
-                  >
-                    {link.label}
-                  </a>
-                ))}
+                {navigation(true)}
               </nav>
 
               <div className="mobile-actions">

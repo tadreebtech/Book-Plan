@@ -72,6 +72,11 @@
   transition: color 0.18s ease;
 }
 
+.faq__trigger:focus-visible {
+  outline-offset: -3px;
+  border-radius: 12px;
+}
+
 .faq__trigger:hover {
   color: var(--green-dark);
 }

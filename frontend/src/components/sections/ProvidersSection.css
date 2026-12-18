@@ -32,12 +32,23 @@
 
 @media (max-width: 1024px) {
   .provider {
-    grid-template-columns: 36px 1fr;
+    grid-template-columns: 36px minmax(0, 1fr);
     gap: 4px 14px;
     padding: 14px 16px;
   }
 
   .provider p:not(.num) {
     grid-column: 2;
+  }
+}
+
+@media (max-width: 420px) {
+  .provider {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+
+  .provider p:not(.num) {
+    grid-column: 1 / -1;
   }
 }

@@ -83,6 +83,7 @@ export default function ResourceFormPage({
   const [formMessage, setFormMessage] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const [hasSaved, setHasSaved] = useState(false)
+  const formError = useRef<HTMLParagraphElement>(null)
   const savingRequest = useRef<AbortController | null>(null)
 
   useEffect(() => {
@@ -111,6 +112,14 @@ export default function ResourceFormPage({
       savingRequest.current?.abort()
     }
   }, [resourceId, attempt])
+
+  // После ответа API поля доступны для фокуса только после снятия disabled с fieldset.
+  useEffect(() => {
+    if (!formMessage || isSaving) return
+    const first = RESOURCE_FIELDS.find((field) => errors[field])
+    const target = first ? document.getElementById(`resource-${first}`) : formError.current
+    target?.focus()
+  }, [errors, formMessage, isSaving])
 
   /** Функция, обновляющая поле и убирающая его прежнюю ошибку */
   function change(field: ResourceField, value: string): void {
@@ -148,8 +157,6 @@ export default function ResourceFormPage({
     setErrors(validation)
     if (Object.keys(validation).length) {
       setFormMessage('Проверьте выделенные поля.')
-      const first = RESOURCE_FIELDS.find((field) => validation[field])!
-      document.getElementById(`resource-${first}`)?.focus()
       return
     }
     const input = resourceFormPayload(values, isEditing ? initial : undefined)
@@ -244,7 +251,12 @@ export default function ResourceFormPage({
             <p className="manager-notice">Причина отклонения: {resource.rejection_reason}</p>
           )}
           {formMessage && (
-            <p className="manager-notice manager-notice--error" role="alert">
+            <p
+              ref={formError}
+              tabIndex={-1}
+              className="manager-notice manager-notice--error"
+              role="alert"
+            >
               {formMessage}
             </p>
           )}
