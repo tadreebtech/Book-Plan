@@ -11,3 +11,7 @@ staticfiles
 # Local files
 .claude
 .DS_Store
+.env
+.env.*
+.coverage*
+htmlcov/

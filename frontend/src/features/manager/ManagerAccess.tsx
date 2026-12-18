@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import logoMark from '../../assets/logo-mark.svg'
-import { apiErrorMessage, isAccessError } from '../../services/api'
-import { checkManagerAccess } from '../../services/managerResources'
+import { managerErrorMessage } from './managerError'
+import { isAccessError } from '../../services/api'
+import { currentUser } from '../../services/session'
 import './manager-base.css'
 
 interface ManagerAccessProps {
@@ -28,13 +29,21 @@ export default function ManagerAccess({ children }: ManagerAccessProps): ReactEl
   useEffect(() => {
     const controller = new AbortController()
     let isCurrent = true
-    checkManagerAccess(controller.signal).then(
-      () => {
-        if (isCurrent) setAccess('allowed')
+    currentUser(controller.signal).then(
+      (user) => {
+        if (!isCurrent) return
+        if (user?.role === 'MANAGER') {
+          setAccess('allowed')
+          return
+        }
+        setMessage(
+          user ? 'Для этого раздела нужна роль поставщика.' : 'Войдите в аккаунт поставщика.',
+        )
+        setAccess('denied')
       },
       (error: unknown) => {
         if (!isCurrent) return
-        setMessage(apiErrorMessage(error))
+        setMessage(managerErrorMessage(error))
         setAccess(isAccessError(error) ? 'denied' : 'error')
       },
     )

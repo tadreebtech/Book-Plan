@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent, ReactElement } from 'react'
-import { apiErrorMessage, isAccessError } from '../../services/api'
+import { managerErrorMessage } from './managerError'
+import { isAccessError } from '../../services/api'
 import { resourceSchedule, saveResourceSchedule } from '../../services/managerAvailability'
 import { managerResource } from '../../services/managerResources'
 import { ManagerLoading } from './ManagerAccess'
@@ -19,15 +20,7 @@ import {
 import type { TimeRange, WeekSchedule } from './schedule'
 import './schedule.css'
 
-/** Функция, читающая ID ресурса из адреса /manager/resources/{id}/schedule */
-function resourceIdFromPath(): number {
-  const match = window.location.pathname.match(/^\/manager\/resources\/([1-9]\d*)\/schedule\/*$/)
-  return match ? Number(match[1]) : NaN
-}
-
-/** Функция, показывающая и сохраняющая рабочие часы ресурса по дням недели (TG-165) */
-export default function SchedulePage(): ReactElement {
-  const [resourceId] = useState(resourceIdFromPath)
+export default function SchedulePage({ resourceId }: { resourceId: number }): ReactElement {
   const [resource, setResource] = useState<ManagerResource | null>(null)
   const [saved, setSaved] = useState<WeekSchedule>(emptyWeek)
   const [week, setWeek] = useState<WeekSchedule>(emptyWeek)
@@ -56,7 +49,7 @@ export default function SchedulePage(): ReactElement {
       },
       (failure: unknown) => {
         if (!isCurrent) return
-        setLoadError(apiErrorMessage(failure))
+        setLoadError(managerErrorMessage(failure))
         setState('error')
       },
     )
@@ -155,9 +148,9 @@ export default function SchedulePage(): ReactElement {
       setShowErrors(false)
       setNotice('Расписание сохранено.')
     } catch (failure) {
-      setSaveError(apiErrorMessage(failure))
+      setSaveError(managerErrorMessage(failure))
       if (isAccessError(failure)) {
-        setLoadError(apiErrorMessage(failure))
+        setLoadError(managerErrorMessage(failure))
         setState('error')
       }
     } finally {

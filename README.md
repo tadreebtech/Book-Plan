@@ -17,7 +17,7 @@
 
 ## Быстрый старт
 
-Нужны Docker и Docker Compose.
+Для запуска базы и backend нужны Docker и Docker Compose. Frontend запускается отдельно через npm.
 
 ```bash
 cp .env.example .env
@@ -27,7 +27,7 @@ docker compose exec backend python manage.py createsuperuser
 
 Миграции применяются при старте контейнера. После запуска доступны:
 
-- API: <http://localhost:8000/api/v1/>
+- Проверка сессии API — <http://localhost:8000/api/v1/auth/session/>
 - Django admin: <http://localhost:8000/admin/>
 
 ## Разработка
@@ -58,14 +58,29 @@ uv run python manage.py makemigrations <app>
 
 ### Frontend
 
-Нужны Node.js 24 (`frontend/.nvmrc`) и npm. Сейчас это лендинг на статических данных из
-`frontend/src/data/`, к API он не обращается.
+Нужны Node.js 24 (`frontend/.nvmrc`) и npm. Запустите backend одним из способов выше,
+затем в отдельном терминале из корня проекта выполните
 
 ```bash
 cd frontend
 npm ci
 npm run dev
 ```
+
+- [Главная](http://localhost:5173/) и [каталог](http://localhost:5173/#catalog) используют
+  статические данные из `src/data/`. Вход и регистрация в интерфейсе пока отключены.
+- [Кабинет менеджера](http://localhost:5173/manager/resources) работает с API ресурсов
+  и расписания. Нужна активная сессия пользователя с ролью `MANAGER`.
+  Для локальной проверки можно войти в Django admin под тестовым сотрудником
+  с `is_staff=True` и ролью `MANAGER`. Сам по себе статус суперпользователя эту роль не даёт.
+  Используйте один хост для обоих портов, например `localhost`.
+- Vite проксирует `/api/` на `http://127.0.0.1:8000`. Для другого адреса задайте
+  `VITE_API_PROXY_TARGET` в окружении Vite или в `frontend/.env.local`.
+  В production запросы проксирует Nginx на `backend:8000`.
+
+Проверить связку без входа можно командой
+`curl -i http://localhost:5173/api/v1/auth/session/`. Ожидается ответ `200`
+с `{"user":null}` и cookie `csrftoken`.
 
 Lint, форматирование, типы, тесты и сборка в `frontend/dist`, из `frontend/`:
 
@@ -94,6 +109,7 @@ cp .env.example .env
 
 `DJANGO_ALLOWED_HOSTS` принимает хосты через запятую. `POSTGRES_HOST` равен `localhost` при запуске
 на хосте и `db` внутри Compose. Переменные `POSTGRES_*` читает и контейнер PostgreSQL.
+Флаг [BOOKING_REQUIRE_ACTIVE_MANAGER](docs/api-listing-catalog.md) по умолчанию выключен.
 
 ## Структура
 
@@ -112,17 +128,7 @@ Book-Plan/
 └── docker-compose.prod.yml     # production
 ```
 
-## Документация API
+## Документация
 
-Базовый путь `/api/v1/`. Общие правила, формат ошибок и пагинация: [docs/README.md](docs/README.md).
-
-- [Брони клиента](docs/api-bookings.md)
-- [Каталог и объявления менеджера](docs/api-listing-catalog.md)
-- [Ресурсы менеджера](docs/api-manager-resources.md)
-- [Ресурс и входящие брони менеджера](docs/api-provider-bookings.md)
-- [Пользователи](docs/api-admin-users.md)
-- [Брони платформы](docs/api-admin-bookings.md)
-- [Объявления](docs/api-admin-listings.md)
-- [Модерация](docs/api-admin-listing-moderation.md)
-- [Категории](docs/api-admin-categories.md)
-- [Справочники](docs/api-admin-references.md)
+[Справочник API и страниц кабинета](docs/README.md) содержит правила работы с сессией,
+описание ролей, форматы ошибок, пагинацию и ссылки на контракты отдельных методов.

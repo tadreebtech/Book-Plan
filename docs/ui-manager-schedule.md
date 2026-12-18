@@ -2,12 +2,9 @@
 
 - `/manager/resources/{id}/schedule` открывает еженедельное расписание собственного ресурса.
 
-Страница работает внутри общей оболочки кабинета (`ManagerAccess`) и регистрируется
-отдельным файлом `features/manager/routes/schedule.ts`, переход доступен из карточки в списке ресурсов.
+Страница открывается из карточки ресурса после проверки роли в `ManagerAccess`.
 
-## Контракт backend
-
-Используется API из TG-163 (`docs/api-availability.md`):
+## [Контракт API доступности](api-availability.md)
 
 - `GET /api/v1/manager/resources/{id}/` загружает название ресурса.
 - `GET /api/v1/manager/resources/{id}/schedule/` загружает правила.

@@ -134,8 +134,8 @@
   }
 
   .nav,
-  .header-actions .btn--primary,
-  .header-actions .btn--ghost {
+  .header-actions > .btn--primary,
+  .header-actions > .btn--ghost {
     display: none;
   }
 }

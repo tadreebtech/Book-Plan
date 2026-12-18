@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ReactElement } from 'react'
-import { apiErrorMessage, isAccessError } from '../../services/api'
+import { managerErrorMessage } from './managerError'
+import { isAccessError } from '../../services/api'
 import { hideManagerResource, managerResources } from '../../services/managerResources'
 import { ManagerLoading } from './ManagerAccess'
 import type { ManagerResource } from './resourceTypes'
@@ -47,7 +48,7 @@ export default function ResourceListPage(): ReactElement {
       },
       (failure: unknown) => {
         if (!isCurrent) return
-        setError(apiErrorMessage(failure))
+        setError(managerErrorMessage(failure))
         setIsDenied(isAccessError(failure))
         setState('error')
       },
@@ -70,7 +71,7 @@ export default function ResourceListPage(): ReactElement {
       )
       setNotice(`Ресурс «${resource.name}» скрыт.`)
     } catch (failure) {
-      setError(apiErrorMessage(failure))
+      setError(managerErrorMessage(failure))
       if (isAccessError(failure)) {
         setIsDenied(true)
         setState('error')

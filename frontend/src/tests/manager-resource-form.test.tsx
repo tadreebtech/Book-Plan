@@ -4,6 +4,7 @@ import type { Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Mock } from 'vitest'
 import App from '../App'
+import { managerSession, response } from './apiFixtures'
 import ManagerAccess from '../features/manager/ManagerAccess'
 import ResourceFormPage from '../features/manager/ResourceFormPage'
 import type { ManagerResource } from '../features/manager/resourceTypes'
@@ -22,14 +23,6 @@ const existing: ManagerResource = {
   rejection_reason: '',
   created_at: '2026-12-11T10:00:00Z',
   updated_at: '2026-12-11T10:00:00Z',
-}
-
-/** Функция, создающая транспортный ответ API без подмены логики клиента */
-function response(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  })
 }
 
 describe('Форма ресурса: TG-161', () => {
@@ -65,19 +58,18 @@ describe('Форма ресурса: TG-161', () => {
       if (options?.method === 'POST' || options?.method === 'PATCH') {
         return response(item, options.method === 'POST' ? 201 : 200)
       }
-      if (url === '/api/v1/manager/resources/?page_size=1')
-        return response({ count: 0, page: 1, page_size: 1, results: [] })
+      if (url === '/api/v1/auth/session/') return response(managerSession)
       if (url === `/api/v1/manager/resources/${item.id}/`) return response(item)
       return response({ code: 'NOT_FOUND' }, 404)
     })
   }
 
   /** Функция, открывающая форму только через серверную проверку доступа */
-  async function renderForm(): Promise<void> {
+  async function renderForm(resourceId: number | null = null): Promise<void> {
     await act(async () =>
       root.render(
         <ManagerAccess>
-          <ResourceFormPage onSaved={saved} />
+          <ResourceFormPage resourceId={resourceId} onSaved={saved} />
         </ManagerAccess>,
       ),
     )
@@ -188,8 +180,7 @@ describe('Форма ресурса: TG-161', () => {
 
   it('загружает карточку и отправляет только изменённое поле PATCH', async () => {
     serve()
-    window.history.replaceState({}, '', '/manager/resources/12/edit')
-    await renderForm()
+    await renderForm(12)
     expect((container.querySelector('#resource-name') as HTMLInputElement).value).toBe(
       existing.name,
     )
@@ -208,8 +199,7 @@ describe('Форма ресурса: TG-161', () => {
 
   it('сохраняет пустые старые поля при изменении названия', async () => {
     serve({ ...existing, category: null, price: null })
-    window.history.replaceState({}, '', '/manager/resources/12/edit')
-    await renderForm()
+    await renderForm(12)
     await change('name', 'Ресурс без цены')
 
     await submit()
@@ -276,9 +266,8 @@ describe('Форма ресурса: TG-161', () => {
 
   it('не показывает карточку чужого или отсутствующего ресурса', async () => {
     serve()
-    window.history.replaceState({}, '', '/manager/resources/999/edit')
 
-    await renderForm()
+    await renderForm(999)
 
     expect(container.textContent).toContain('Ресурс не найден или больше недоступен.')
     expect(container.querySelector('form')).toBeNull()
@@ -291,9 +280,7 @@ describe('Форма ресурса: TG-161', () => {
     await renderForm()
 
     expect(container.querySelector('#resource-category')).toBeInstanceOf(HTMLInputElement)
-    expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual([
-      '/api/v1/manager/resources/?page_size=1',
-    ])
+    expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual(['/api/v1/auth/session/'])
   })
 
   it('выводит ошибку неизвестного ID категории от существующего API ресурсов', async () => {
@@ -325,6 +312,14 @@ describe('Форма ресурса: TG-161', () => {
     )
     expect((container.querySelector('#resource-category') as HTMLInputElement).value).toBe('999999')
     expect(saved).not.toHaveBeenCalled()
+  })
+
+  it('передаёт ID из адреса редактирования в форму', async () => {
+    serve()
+    window.history.replaceState({}, '', '/manager/resources/12/edit/')
+    await act(async () => root.render(<App />))
+    expect(container.querySelector('h1')?.textContent).toBe('Редактировать ресурс')
+    expect(container.querySelector<HTMLInputElement>('#resource-name')?.value).toBe(existing.name)
   })
 
   it('открывает форму через маршрут App', async () => {
