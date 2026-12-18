@@ -82,7 +82,7 @@ curl -u client:password http://localhost:8000/api/v1/listings/
 - [Брони клиента](api-bookings.md): `/bookings/`, `/bookings/{id}/`, `/bookings/{id}/cancel/`
 - [Каталог и объявления менеджера](api-listing-catalog.md): `/listings/`, `/provider/listings/`
 - [Управление ресурсами менеджера](api-manager-resources.md): `/manager/resources/`, `/manager/resources/{id}/`
-- [Ресурс и входящие брони менеджера](api-provider-bookings.md): `/provider/listings/{id}/`, `/provider/bookings/`, `/provider/bookings/{id}/`
+- [Ресурс и входящие брони менеджера](api-provider-bookings.md): `/provider/listings/{id}/`, `/provider/bookings/`, `/provider/bookings/{id}/`, `/provider/bookings/{id}/cancel/`
 - [Пользователи](api-admin-users.md): `/admin/users/`, `/admin/users/{id}/`, `block/`, `unblock/`, `role/`
 - [Брони платформы](api-admin-bookings.md): `/admin/bookings/`, `/admin/bookings/{id}/`
 - [Объявления](api-admin-listings.md): `/admin/listings/`
@@ -99,3 +99,4 @@ curl -u client:password http://localhost:8000/api/v1/listings/
 - [Создание и редактирование](ui-manager-resource-form.md)
 - [Часы работы](ui-manager-schedule.md)
 - [Календарь бронирований и блокировок](ui-manager-calendar.md)
+- [Входящие бронирования и отмена](ui-manager-bookings.md)

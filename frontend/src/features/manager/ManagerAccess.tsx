@@ -22,7 +22,7 @@ export function ManagerLoading({ text = 'Загружаем ресурсы…' }
 
 /** Функция, предоставляющая оболочку кабинета только после серверной проверки роли */
 export default function ManagerAccess({ children }: ManagerAccessProps): ReactElement {
-  const calendar = window.location.pathname.replace(/\/+$/, '') === '/manager/calendar'
+  const pathname = window.location.pathname.replace(/\/+$/, '')
   const [access, setAccess] = useState<'loading' | 'allowed' | 'denied' | 'error'>('loading')
   const [attempt, setAttempt] = useState(0)
   const [message, setMessage] = useState('')
@@ -66,10 +66,22 @@ export default function ManagerAccess({ children }: ManagerAccessProps): ReactEl
             Book&amp;Plan
           </a>
           <nav aria-label="Кабинет поставщика">
-            <a href="/manager/resources" aria-current={calendar ? undefined : 'page'}>
+            <a
+              href="/manager/resources"
+              aria-current={pathname.startsWith('/manager/resources') ? 'page' : undefined}
+            >
               Мои ресурсы
             </a>
-            <a href="/manager/calendar" aria-current={calendar ? 'page' : undefined}>
+            <a
+              href="/manager/bookings"
+              aria-current={pathname === '/manager/bookings' ? 'page' : undefined}
+            >
+              Бронирования
+            </a>
+            <a
+              href="/manager/calendar"
+              aria-current={pathname === '/manager/calendar' ? 'page' : undefined}
+            >
               Календарь
             </a>
           </nav>
