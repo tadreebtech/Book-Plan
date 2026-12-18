@@ -1,4 +1,6 @@
-export type ApiDetails = Record<string, unknown>
+export const SESSION_EXPIRED = 'bookplan:session-expired'
+
+type ApiDetails = Record<string, unknown>
 
 /** Класс, представляющий контролируемую ошибку запроса к серверу */
 export class ApiError extends Error {
@@ -45,9 +47,13 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   const data: unknown = await response.json().catch(() => null)
   if (!response.ok) {
     const error = data && typeof data === 'object' ? (data as Record<string, unknown>) : {}
+    const code = typeof error.code === 'string' ? error.code : 'REQUEST_FAILED'
+    if (code === 'UNAUTHORIZED' && !path.startsWith('/auth/') && !options.signal?.aborted) {
+      window.dispatchEvent(new Event(SESSION_EXPIRED))
+    }
     throw new ApiError(
       response.status,
-      typeof error.code === 'string' ? error.code : 'REQUEST_FAILED',
+      code,
       error.details && typeof error.details === 'object' && !Array.isArray(error.details)
         ? (error.details as ApiDetails)
         : {},
@@ -55,6 +61,24 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   }
   if (data === null) throw new ApiError(response.status, 'INVALID_RESPONSE')
   return data as T
+}
+
+export function readPage<T>(
+  data: ApiPage<T>,
+  page: number,
+  valid: (item: T) => boolean,
+): ApiPage<T> {
+  if (
+    !Array.isArray(data?.results) ||
+    !data.results.every(valid) ||
+    data.page !== page ||
+    !Number.isSafeInteger(data.page_size) ||
+    data.page_size < 1 ||
+    !Number.isSafeInteger(data.count) ||
+    data.count < data.results.length
+  )
+    throw new ApiError(200, 'INVALID_RESPONSE')
+  return data
 }
 
 /** Функция, читающая все страницы перед локальной фильтрацией списка */
@@ -65,16 +89,7 @@ export async function apiAllPages<T extends { id: number }>(
   const items = new Map<number, T>()
   for (let page = 1; ; page += 1) {
     const data = await apiRequest<ApiPage<T>>(`${path}?page_size=100&page=${page}`, { signal })
-    if (
-      !Array.isArray(data.results) ||
-      !Number.isSafeInteger(data.count) ||
-      data.count < 0 ||
-      data.page !== page ||
-      !Number.isSafeInteger(data.page_size) ||
-      data.page_size < 1
-    ) {
-      throw new ApiError(200, 'INVALID_RESPONSE')
-    }
+    readPage(data, page, (item) => Number.isSafeInteger(item?.id) && item.id > 0)
     for (const item of data.results) items.set(item.id, item)
     if (page * data.page_size >= data.count) return [...items.values()]
     if (!data.results.length) throw new ApiError(200, 'INVALID_RESPONSE')

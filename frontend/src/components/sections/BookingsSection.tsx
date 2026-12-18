@@ -1,18 +1,18 @@
-import BookingsCard from '../bookings/BookingsCard'
-import Lines from '../ui/Lines'
 import SectionHeader from '../ui/SectionHeader'
+import Button from '../ui/Button'
 
-export default function BookingsSection() {
+export default function BookingsSection({ signedIn }: { signedIn: boolean }) {
   return (
     <section className="section section--white" id="bookings">
       <div className="container">
         <SectionHeader
-          eyebrow="После отправки запроса"
-          title={<Lines lines={['Ваши бронирования:', 'даты, детали и статусы']} />}
-          lead="Проверяйте, что вы выбрали, на какое время отправили запрос и получили ли ответ поставщика."
+          eyebrow="Личный кабинет"
+          title="Ваши бронирования"
+          lead="Проверяйте даты, число гостей и статус. Если планы изменились, отмените бронь в личном кабинете."
         />
-
-        <BookingsCard variant="wide" />
+        <Button href="#my-bookings">
+          {signedIn ? 'Все мои брони' : 'Войти и посмотреть брони'}
+        </Button>
       </div>
     </section>
   )

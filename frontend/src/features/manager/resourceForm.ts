@@ -41,7 +41,7 @@ export function validateResourceForm(values: FormValues, initial?: FormValues): 
     check('category') &&
     (!/^[1-9]\d*$/.test(values.category) || !Number.isSafeInteger(Number(values.category)))
   ) {
-    errors.category = 'Укажите положительный целочисленный ID категории.'
+    errors.category = 'Выберите категорию.'
   }
   if (check('price') && !/^\d{1,10}(?:[.,]\d{1,2})?$/.test(values.price.trim())) {
     errors.price = 'Укажите неотрицательную цену: до 10 цифр и до 2 знаков после запятой.'
@@ -92,6 +92,8 @@ export function resourceFieldErrors(error: unknown): FieldErrors {
     if (messages.length) {
       fields[field] = messages
         .map((message) => {
+          if (field === 'category' && message.startsWith('Invalid pk'))
+            return 'Категория больше недоступна. Выберите другую.'
           if (message === 'This field is required.') return 'Заполните это поле.'
           if (message === 'A valid integer is required.') return 'Введите целое число.'
           return message

@@ -41,7 +41,7 @@ def test_each_manager_lists_only_their_own_resources(
 def test_foreign_resource_write_is_denied_and_preserves_owner_data(
     method: str, requester: int, owners: list[tuple[APIClient, Resource]]
 ) -> None:
-    """Проверяет отказ по TG-156 и отсутствие побочных эффектов."""
+    """Проверяет, что менеджер не может изменить или скрыть чужой ресурс."""
     requester_client, _ = owners[requester]
     owner_client, resource = owners[1 - requester]
     url = f"{RESOURCES_URL}{resource.pk}/"
@@ -54,12 +54,11 @@ def test_foreign_resource_write_is_denied_and_preserves_owner_data(
     else:
         denied = requester_client.delete(url)
 
+    assert denied.status_code == 404
+    assert denied.json()["code"] == "NOT_FOUND"
+
     detail = owner_client.get(url)
     assert detail.status_code == 200
     assert detail.json() == original_detail.json()
     assert Resource.objects.values().get(pk=resource.pk) == before
     assert not ResourceActivationLog.objects.filter(resource_id=resource.pk).exists()
-
-    if denied.status_code == 404 and denied.json().get("code") == "NOT_FOUND":
-        pytest.xfail("TG-156: PR #66 returns 404 NOT_FOUND for another manager's resource")
-    assert denied.status_code == 403

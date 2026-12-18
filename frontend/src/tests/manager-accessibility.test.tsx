@@ -4,31 +4,23 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
-import type { ManagerResource } from '../features/manager/resourceTypes'
-import { managerSession, response } from './apiFixtures'
+import { categoryOptions, managerSession, resource, response } from './apiFixtures'
 
-const table: ManagerResource = {
+const table = resource({
   id: 5,
   name: 'Столик у окна',
   kind: 'RESTAURANT_TABLE',
-  category: 1,
   price: '500.00',
   capacity: 4,
-  manager: managerSession.user.id,
-  is_active: true,
-  status: 'ACTIVE',
   moderation_status: 'APPROVED',
-  rejection_reason: '',
-  created_at: '2026-12-11T10:00:00Z',
-  updated_at: '2026-12-11T10:00:00Z',
-}
+})
 
 const resources = '/api/v1/manager/resources/'
 const schedule = resources + '5/schedule/'
 const monday = { weekday: 0, start_time: '09:00:00', end_time: '18:00:00' }
 const tuesday = { ...monday, weekday: 1 }
 
-describe('Доступ к ресурсам и работа с клавиатуры TG-152', () => {
+describe('Доступ к ресурсам и работа с клавиатуры', () => {
   let root: ReturnType<typeof createRoot>
   let container: HTMLDivElement
   const fetchMock = vi.fn<typeof fetch>()
@@ -41,6 +33,7 @@ describe('Доступ к ресурсам и работа с клавиатур
     vi.stubGlobal('fetch', fetchMock)
     fetchMock.mockImplementation(async (input, options) => {
       const path = new URL(String(input), location.origin).pathname
+      if (path === '/api/v1/manager/categories/') return categoryOptions()
       if (path === '/api/v1/auth/session/') return response(managerSession)
       if (path === resources)
         return response({ count: 1, page: 1, page_size: 100, results: [table] })
@@ -125,7 +118,7 @@ describe('Доступ к ресурсам и работа с клавиатур
     expect(
       screen.getAllByRole('alert').some((alert) => alert.textContent?.includes('Укажите название')),
     ).toBe(true)
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false)
   })
 
   it('позволяет закрыть понедельник с клавиатуры и объявляет об успешном сохранении', async () => {

@@ -2,7 +2,7 @@ import Button from '../ui/Button'
 import Lines from '../ui/Lines'
 import './CtaSection.css'
 
-export default function CtaSection() {
+export default function CtaSection({ signedIn }: { signedIn: boolean }) {
   return (
     <section className="section section--white section--cta">
       <div className="container">
@@ -12,14 +12,20 @@ export default function CtaSection() {
           </h2>
 
           <div>
-            <p>Зарегистрируйтесь, чтобы отправлять запросы и следить за ответами поставщиков.</p>
+            <p>
+              {signedIn
+                ? 'Выберите ресурс в каталоге и укажите удобное время.'
+                : 'Зарегистрируйтесь, чтобы бронировать места и управлять своими бронями.'}
+            </p>
             <div className="cta__actions">
-              <Button variant="light" disabled title="Раздел в разработке">
-                Зарегистрироваться
+              <Button variant="light" href={signedIn ? '#catalog' : '#register'}>
+                {signedIn ? 'Открыть каталог' : 'Зарегистрироваться'}
               </Button>
-              <button type="button" className="cta__link" disabled title="Раздел в разработке">
-                Уже есть аккаунт? Войти
-              </button>
+              {!signedIn && (
+                <a className="cta__link" href="#login">
+                  Уже есть аккаунт? Войти
+                </a>
+              )}
             </div>
           </div>
         </div>

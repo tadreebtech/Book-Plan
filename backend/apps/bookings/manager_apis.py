@@ -8,7 +8,13 @@ from apps.accounts.permissions import IsManagerRole
 from apps.bookings.apis import BookingDetailApi, BookingListApi, ProviderListingListApi
 from apps.bookings.models import Category, Resource
 from apps.bookings.permissions import IsResourceManager
-from apps.bookings.selectors import booking_get, provider_booking_list, resource_get, resource_list
+from apps.bookings.selectors import (
+    booking_get,
+    category_list,
+    provider_booking_list,
+    resource_get,
+    resource_list,
+)
 from apps.bookings.services import (
     manager_booking_cancel,
     resource_create,
@@ -19,6 +25,27 @@ from apps.common.apis import parse_object_id
 from apps.common.pagination import MAX_DB_ID, PaginationInputSerializer, paginated_response_data
 
 
+class ManagerCategoryListApi(APIView):
+    """Активные категории для формы ресурса без доступа к управлению справочником."""
+
+    permission_classes = [IsManagerRole]
+
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.IntegerField()
+        name = serializers.CharField()
+
+    def get(self, request: Request) -> Response:
+        page = PaginationInputSerializer(data=request.query_params)
+        page.is_valid(raise_exception=True)
+        return Response(
+            paginated_response_data(
+                queryset=category_list().filter(is_active=True).only("id", "name"),
+                serializer_class=self.OutputSerializer,
+                **page.validated_data,
+            )
+        )
+
+
 class ManagerResourceApi(APIView):
     """Класс, задающий права доступа и формат ответа для ресурсов менеджера"""
 
@@ -26,6 +53,10 @@ class ManagerResourceApi(APIView):
 
     class OutputSerializer(serializers.ModelSerializer):
         """Класс, представляющий собственный ресурс менеджера"""
+
+        category_name = serializers.CharField(
+            source="category.name", read_only=True, allow_null=True
+        )
 
         class Meta:
             """Класс, задающий поля ресурса в ответе"""
@@ -36,6 +67,7 @@ class ManagerResourceApi(APIView):
                 "kind",
                 "name",
                 "category",
+                "category_name",
                 "price",
                 "capacity",
                 "manager",
@@ -61,7 +93,7 @@ class ManagerResourceListApi(ManagerResourceApi):
         serializer.is_valid(raise_exception=True)
         return Response(
             paginated_response_data(
-                queryset=resource_list(provider=request.user.pk),
+                queryset=resource_list(provider=request.user.pk).select_related("category"),
                 serializer_class=self.OutputSerializer,
                 **serializer.validated_data,
             )
@@ -87,7 +119,7 @@ class ManagerResourceCreateApi(ManagerResourceApi):
         """Класс, проверяющий редактируемые поля ресурса"""
 
         category = serializers.PrimaryKeyRelatedField(
-            queryset=Category.objects.all(),
+            queryset=Category.objects.filter(is_active=True),
             pk_field=serializers.IntegerField(min_value=1, max_value=MAX_DB_ID),
         )
 
@@ -149,8 +181,7 @@ class ProviderListingDetailApi(APIView):
 
     permission_classes = [IsResourceManager]
 
-    class OutputSerializer(ProviderListingListApi.OutputSerializer):
-        """Класс, представляющий ресурс кабинета менеджера"""
+    OutputSerializer = ProviderListingListApi.OutputSerializer
 
     def get(self, request: Request, resource_id: str) -> Response:
         """Метод, возвращающий ресурс после проверки прав на него"""
@@ -173,8 +204,7 @@ class ProviderBookingListApi(APIView):
         resource_id = serializers.IntegerField(min_value=1, max_value=MAX_DB_ID, required=False)
         search = serializers.CharField(allow_blank=True, max_length=255, default="")
 
-    class OutputSerializer(BookingListApi.OutputSerializer):
-        """Класс, представляющий входящую бронь в списке менеджера"""
+    OutputSerializer = BookingListApi.OutputSerializer
 
     def get(self, request: Request) -> Response:
         """Метод, возвращающий страницу броней с ограничением по владельцу на сервере"""
@@ -209,8 +239,7 @@ class ProviderBookingDetailApi(APIView):
 
     permission_classes = [IsResourceManager]
 
-    class OutputSerializer(BookingDetailApi.OutputSerializer):
-        """Класс, представляющий карточку входящей брони менеджеру ресурса"""
+    OutputSerializer = BookingDetailApi.OutputSerializer
 
     def get(self, request: Request, booking_id: str) -> Response:
         """Метод, возвращающий бронь после явной проверки объектных прав"""

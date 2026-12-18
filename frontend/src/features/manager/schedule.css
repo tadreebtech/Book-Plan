@@ -16,7 +16,7 @@
   padding: 0;
   list-style: none;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--card-radius);
   background: var(--surface);
 }
 
@@ -41,7 +41,7 @@
   align-items: center;
   gap: 8px 16px;
   align-self: start;
-  min-height: 46px;
+  min-height: var(--control-height);
 }
 
 .schedule-day__toggle {
@@ -84,22 +84,6 @@
   gap: 10px;
 }
 
-.schedule-range input {
-  min-height: 46px;
-  max-width: 100%;
-  min-width: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: 7px;
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-}
-
-.schedule-range input[aria-invalid='true'] {
-  border-color: #c0553b;
-}
-
 .schedule-link {
   padding: 4px 0;
   border: 0;
@@ -122,7 +106,7 @@
 
 .schedule-error {
   margin: 6px 0 0;
-  color: #823b29;
+  color: var(--danger-dark);
   font-size: 13px;
 }
 

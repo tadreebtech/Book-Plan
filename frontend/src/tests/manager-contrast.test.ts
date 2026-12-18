@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, expect, it } from 'vitest'
-import bookings from '../features/manager/bookings/bookings.css?inline'
+import buttons from '../components/ui/Button.css?inline'
+import pills from '../components/ui/StatusPill.css?inline'
+import account from '../styles/account.css?inline'
 import calendar from '../features/manager/calendar/calendar.css?inline'
 import manager from '../features/manager/manager-base.css?inline'
 import resources from '../features/manager/resource-list.css?inline'
@@ -9,15 +11,19 @@ import tokens from '../styles/tokens.css?inline'
 const style = document.createElement('style')
 const container = document.createElement('div')
 beforeAll(() => {
-  style.textContent = [tokens, manager, resources, bookings, calendar].join('\n')
+  style.textContent = [tokens, manager, resources, buttons, pills, account, calendar].join('\n')
   document.head.append(style)
   container.innerHTML = `
     <button class="manager-button"></button>
-    <button class="manager-button booking-cancel"></button>
+    <button class="manager-button manager-button--danger"></button>
     <span class="resource-status" data-status="active"></span>
     <span class="resource-status" data-status="hidden"></span>
-    <span class="incoming-status" data-status="CONFIRMED"></span>
-    <span class="incoming-status" data-status="CANCELLED"></span>
+    <p class="account-error"></p>
+    <button class="btn btn--ghost"></button>
+    <button class="btn btn--danger"></button>
+    <span class="pill" data-status="COMPLETED"></span>
+    <span class="pill" data-status="CONFIRMED"></span>
+    <span class="pill" data-status="CANCELLED"></span>
     <div class="manager-calendar"><div class="fc">
       <a class="fc-event calendar-booking calendar-cancelled"></a>
     </div></div>
@@ -51,13 +57,17 @@ function luminance(color: string, opacity: number) {
 
 it.each([
   '.manager-button',
-  '.booking-cancel',
+  '.btn--ghost',
+  '.btn--danger',
+  '.account-error',
+  '.pill[data-status="COMPLETED"]',
+  '.manager-button--danger',
   '.resource-status[data-status="active"]',
   '.resource-status[data-status="hidden"]',
-  '.incoming-status[data-status="CONFIRMED"]',
-  '.incoming-status[data-status="CANCELLED"]',
+  '.pill[data-status="CONFIRMED"]',
+  '.pill[data-status="CANCELLED"]',
   '.calendar-cancelled',
-])('контраст обычного текста %s не ниже 4.5:1 (WCAG 1.4.3, TG-152)', (selector) => {
+])('контраст обычного текста %s не ниже 4.5:1 (WCAG 1.4.3)', (selector) => {
   const css = getComputedStyle(container.querySelector(selector)!)
   const opacity = Number(css.opacity || 1)
   const text = luminance(css.color, opacity)

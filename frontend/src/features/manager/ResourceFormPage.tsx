@@ -4,6 +4,8 @@ import { managerErrorMessage } from './managerError'
 import { isAccessError, ApiError } from '../../services/api'
 import {
   createManagerResource,
+  managerCategories,
+  type CategoryOption,
   managerResource,
   updateManagerResource,
 } from '../../services/managerResources'
@@ -23,7 +25,6 @@ import './resource-form.css'
 
 const HINTS: Partial<Record<ResourceField, string>> = {
   name: 'До 255 символов. Название поможет гостям узнать ваш ресурс.',
-  category: 'Введите ID существующей категории. Его можно уточнить у администратора.',
   price: 'Ноль допустим. Дробную часть можно отделить точкой или запятой.',
   capacity: 'Количество гостей или мест, не меньше одного.',
 }
@@ -75,6 +76,7 @@ export default function ResourceFormPage({
   const isEditing = resourceId !== null
   const [values, setValues] = useState<FormValues>({ ...EMPTY_RESOURCE })
   const [initial, setInitial] = useState<FormValues>({ ...EMPTY_RESOURCE })
+  const [categories, setCategories] = useState<CategoryOption[]>([])
   const [resource, setResource] = useState<ManagerResource | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [pageError, setPageError] = useState('')
@@ -88,12 +90,12 @@ export default function ResourceFormPage({
 
   useEffect(() => {
     const controller = new AbortController()
-    let isCurrent = true
     const request =
       resourceId === null ? Promise.resolve(null) : managerResource(resourceId, controller.signal)
-    request.then(
-      (item) => {
-        if (!isCurrent) return
+    Promise.all([request, managerCategories(controller.signal)]).then(
+      ([item, options]) => {
+        if (controller.signal.aborted) return
+        setCategories(options)
         const data = item ? resourceFormValues(item) : { ...EMPTY_RESOURCE }
         setResource(item)
         setInitial(data)
@@ -101,13 +103,12 @@ export default function ResourceFormPage({
         setState('ready')
       },
       (error: unknown) => {
-        if (!isCurrent) return
+        if (controller.signal.aborted) return
         setPageError(managerErrorMessage(error))
         setState('error')
       },
     )
     return () => {
-      isCurrent = false
       controller.abort()
       savingRequest.current?.abort()
     }
@@ -152,7 +153,7 @@ export default function ResourceFormPage({
   /** Функция, проверяющая поля до запроса и сохраняющая только разрешённые данные */
   async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
-    if (savingRequest.current || hasSaved) return
+    if (savingRequest.current || hasSaved || (!isEditing && !categories.length)) return
     const validation = validateResourceForm(values, isEditing ? initial : undefined)
     setErrors(validation)
     if (Object.keys(validation).length) {
@@ -288,16 +289,34 @@ export default function ResourceFormPage({
                   ))}
                 </select>
               </Field>
-              <Field name="category" label="Категория (ID)" error={errors.category}>
-                <input
+              <Field name="category" label="Категория" error={errors.category}>
+                <select
                   {...attributes('category')}
                   required={!isEditing || initial.category !== ''}
                   value={values.category}
                   onChange={(event) => change('category', event.target.value)}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder="Например, 3"
-                />
+                >
+                  <option value="">
+                    {isEditing && !initial.category ? 'Без категории' : 'Выберите категорию'}
+                  </option>
+                  {initial.category &&
+                    !categories.some((item) => String(item.id) === initial.category) && (
+                      <option value={initial.category}>
+                        {resource?.category_name || 'Категория №' + initial.category} (неактивна)
+                      </option>
+                    )}
+                  {categories.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+                {!categories.length && (
+                  <p role="status">
+                    Нет активных категорий. Обратитесь к администратору.
+                    {isEditing && ' Остальные поля можно изменить.'}
+                  </p>
+                )}
               </Field>
               <Field name="price" label="Цена" error={errors.price}>
                 <input
@@ -343,7 +362,7 @@ export default function ResourceFormPage({
               <button
                 className="manager-button"
                 type="submit"
-                disabled={isSaving || hasSaved || (isEditing && !hasChanges)}
+                disabled={isSaving || hasSaved || (isEditing ? !hasChanges : !categories.length)}
               >
                 {isSaving
                   ? 'Сохраняем…'

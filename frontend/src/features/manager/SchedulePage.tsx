@@ -43,13 +43,12 @@ export default function SchedulePage({ resourceId }: { resourceId: number }): Re
 
   useEffect(() => {
     const controller = new AbortController()
-    let isCurrent = true
     Promise.all([
       managerResource(resourceId, controller.signal),
       resourceSchedule(resourceId, controller.signal),
     ]).then(
       ([item, rules]) => {
-        if (!isCurrent) return
+        if (controller.signal.aborted) return
         const loaded = weekFromRules(rules)
         setResource(item)
         setSaved(loaded)
@@ -57,15 +56,12 @@ export default function SchedulePage({ resourceId }: { resourceId: number }): Re
         setState('ready')
       },
       (failure: unknown) => {
-        if (!isCurrent) return
+        if (controller.signal.aborted) return
         setLoadError(managerErrorMessage(failure))
         setState('error')
       },
     )
-    return () => {
-      isCurrent = false
-      controller.abort()
-    }
+    return () => controller.abort()
   }, [resourceId, attempt])
 
   const isDirty = !sameWeek(week, saved)

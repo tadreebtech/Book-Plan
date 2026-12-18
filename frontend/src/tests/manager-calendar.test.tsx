@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DateTime } from 'luxon'
 import CalendarPage from '../features/manager/calendar/CalendarPage'
 import App from '../App'
-import { managerSession, response } from './apiFixtures'
+import { managerSession, resource, response } from './apiFixtures'
 
 const zone = 'Europe/Moscow'
 const day = DateTime.now().setZone(zone).startOf('day')
@@ -30,13 +30,10 @@ const block = {
   start: day.plus({ hours: 12 }).toISO(),
   end: day.plus({ hours: 13 }).toISO(),
 }
-const resources = [
-  { id: 1, name: 'Зал' },
-  { id: 2, name: 'Кафе' },
-]
+const resources = [resource({ id: 1, name: 'Зал' }), resource({ id: 2, name: 'Кафе' })]
 const calendarPath = '/api/v1/manager/calendar/'
 
-describe('Календарь менеджера TG-150', () => {
+describe('Календарь менеджера', () => {
   let container: HTMLDivElement
   let root: ReturnType<typeof createRoot>
   const fetchMock = vi.fn<typeof fetch>()
@@ -86,7 +83,7 @@ describe('Календарь менеджера TG-150', () => {
     })
   }
 
-  it('даёт открыть событие без мыши и возвращает фокус после отмены TG-152', async () => {
+  it('даёт открыть событие без мыши и возвращает фокус после отмены', async () => {
     const user = userEvent.setup()
     await render()
     const page = within(container)
@@ -105,7 +102,7 @@ describe('Календарь менеджера TG-150', () => {
     expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'DELETE')).toBe(false)
   })
 
-  it('открывает подписанную форму блокировки без выбора ячейки мышью TG-152', async () => {
+  it('открывает подписанную форму блокировки без выбора ячейки мышью', async () => {
     const user = userEvent.setup()
     await render()
     const page = within(container)

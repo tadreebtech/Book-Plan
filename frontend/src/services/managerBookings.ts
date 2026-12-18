@@ -1,12 +1,12 @@
-import { ApiError, apiRequest } from './api'
-import type { ApiPage } from './api'
+import { statuses } from '../features/manager/bookings/statuses'
+import { ApiError, apiRequest, readPage, type ApiPage } from './api'
 
 export interface IncomingBooking {
   id: number
   client: { name: string; email: string }
   resource: { name: string }
   period: { start_at: string; end_at: string }
-  status: 'CONFIRMED' | 'COMPLETED' | 'CANCELLED'
+  status: keyof typeof statuses
   created_at: string
 }
 
@@ -30,7 +30,8 @@ function validBooking(item: IncomingBooking) {
     typeof item.client?.name === 'string' &&
     typeof item.client.email === 'string' &&
     typeof item.resource?.name === 'string' &&
-    ['CONFIRMED', 'CANCELLED', 'COMPLETED'].includes(item.status) &&
+    typeof item.status === 'string' &&
+    Object.hasOwn(statuses, item.status) &&
     Date.parse(item.period?.start_at) < Date.parse(item.period?.end_at)
   )
 }
@@ -41,18 +42,7 @@ export async function incomingBookings(filters: BookingFilters, page: number, si
     if (value) params.set(field, value)
   }
   const data = await apiRequest<ApiPage<IncomingBooking>>(`${path}?${params}`, { signal })
-  if (
-    !Array.isArray(data?.results) ||
-    !data.results.every(validBooking) ||
-    data.page !== page ||
-    !Number.isSafeInteger(data.page_size) ||
-    data.page_size < 1 ||
-    !Number.isSafeInteger(data.count) ||
-    data.count < data.results.length
-  ) {
-    throw new ApiError(200, 'INVALID_RESPONSE')
-  }
-  return data
+  return readPage(data, page, validBooking)
 }
 
 export async function incomingBooking(id: number, signal: AbortSignal) {

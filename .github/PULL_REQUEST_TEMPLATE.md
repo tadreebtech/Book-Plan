@@ -1,24 +1,20 @@
-## Related Taiga Task
-
-Task: #44 – Frontend project and repository setup
-
-Taiga link: [(http://37.233.80.237:9000/project/bookplan)]
-
 ## Description
 
-<!-- Briefly describe the changes introduced by this PR. -->
+<!-- Explain what changed and why. -->
 
 ## Changes Made
 
-- 
+- <!-- List the main changes. -->
 
 ## Testing
 
-- [ ] npm run lint
-- [ ] npm run format:check
-- [ ] npm run test
-- [ ] npm run build
-- [ ] npx tsc --noEmit
+Run the relevant checks from the directory shown. Note any skipped checks.
+
+- [ ] `backend/` — `uv run black --check .` and `uv run flake8 .`
+- [ ] `backend/` — `uv run python manage.py check` and `uv run python manage.py makemigrations --check --dry-run`
+- [ ] `backend/` — `uv run pytest -q apps integration`
+- [ ] `frontend/` — `npm run lint` and `npm run format:check`
+- [ ] `frontend/` — `npm run typecheck`, `npm test` and `npm run build`
 
 ## Checklist
 

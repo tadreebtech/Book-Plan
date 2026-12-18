@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import './SectionHeader.css'
 
-export interface SectionHeaderProps {
+interface SectionHeaderProps {
   eyebrow: string
   title: ReactNode
   lead?: string

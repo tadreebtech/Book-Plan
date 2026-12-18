@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { DateTime } from 'luxon'
+import type { DateTime } from 'luxon'
 import { ApiError } from '../../../services/api'
 import { createResourceBlock, deleteResourceBlock } from '../../../services/managerAvailability'
-import { calendarEvents } from '../../../services/managerCalendar'
+import { hasCalendarConflict } from '../../../services/managerCalendar'
 import type { CalendarEvent } from '../../../services/managerCalendar'
 import ManagerDialog from '../ManagerDialog'
 import BookingDialog from '../bookings/BookingDialog'
 import type { ManagerResource } from '../resourceTypes'
-import { managerErrorMessage } from '../managerError'
-import { displayTime, inputTime, zone } from './calendarTime'
+import { blockWarning, managerErrorMessage } from '../managerError'
+import { blockPeriod, displayTime, inputTime } from './calendarTime'
 
 export type Selection = CalendarEvent | { type: 'create'; start: DateTime; resourceId?: number }
 
@@ -39,31 +39,21 @@ export default function CalendarDialog({ selection, resources, close, saved }: D
         await deleteResourceBlock(selection.resource_id, selection.id)
       } else {
         const resourceId = Number(fields.get('resource'))
-        const start = DateTime.fromISO(String(fields.get('start')), { zone })
-        const end = DateTime.fromISO(String(fields.get('end')), { zone })
         if (!resources.some((item) => item.id === resourceId)) {
           setError('Выберите ресурс.')
           return
         }
-        if (!start.isValid || !end.isValid || end <= start) {
-          setError('Окончание должно быть позже начала.')
+        const range = blockPeriod(String(fields.get('start')), String(fields.get('end')))
+        if (typeof range === 'string') {
+          setError(range)
           return
         }
-        if (start.toMillis() < Date.now()) {
-          setError('Блокировка не может начинаться в прошлом.')
+        const period = { start: range.start.toISO(), end: range.end.toISO() }
+        if (!warning && (await hasCalendarConflict(period, resourceId))) {
+          setWarning(blockWarning)
           return
         }
-        const period = { start: start.toISO(), end: end.toISO() }
-        // Введённые границы могут выходить за пределы загруженной сетки.
-        if (!warning) {
-          const events = await calendarEvents(period, resourceId)
-          if (events.some((item) => item.status !== 'cancelled')) {
-            setWarning(
-              'В этом интервале уже есть бронирование или блокировка. Существующие записи сохранятся.',
-            )
-            return
-          }
-        }
+
         await createResourceBlock(resourceId, {
           start_at: period.start,
           end_at: period.end,
@@ -163,7 +153,11 @@ export default function CalendarDialog({ selection, resources, close, saved }: D
           >
             Отмена
           </button>
-          <button className="manager-button" type="submit" disabled={busy}>
+          <button
+            className={deleting ? 'manager-button manager-button--danger' : 'manager-button'}
+            type="submit"
+            disabled={busy}
+          >
             {busy
               ? 'Выполняем…'
               : deleting

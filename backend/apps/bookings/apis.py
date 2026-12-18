@@ -42,7 +42,7 @@ from apps.bookings.services import (
     resource_hide,
     resource_reject,
 )
-from apps.common.apis import ObjectIdSerializer, parse_object_id
+from apps.common.apis import parse_object_id
 from apps.common.pagination import MAX_DB_ID, PaginationInputSerializer, paginated_response_data
 
 
@@ -145,11 +145,6 @@ class BookingDetailApi(APIView):
 
     permission_classes = [IsAdminRole]
 
-    class InputSerializer(serializers.Serializer):
-        """Класс, проверяющий идентификатор брони из адреса запроса"""
-
-        id = serializers.IntegerField(min_value=1, max_value=MAX_DB_ID)
-
     class OutputSerializer(serializers.Serializer):
         """Класс, представляющий расширенные данные брони в карточке"""
 
@@ -172,9 +167,7 @@ class BookingDetailApi(APIView):
     def get(self, request: Request, booking_id: str) -> Response:
         """Метод, возвращающий расширенные данные выбранной брони"""
 
-        serializer = self.InputSerializer(data={"id": booking_id})
-        serializer.is_valid(raise_exception=True)
-        booking = booking_get(booking_id=serializer.validated_data["id"])
+        booking = booking_get(booking_id=parse_object_id(booking_id))
         if booking is None:
             raise NotFound()
         return Response(self.OutputSerializer(booking).data)
@@ -367,8 +360,7 @@ class CategoryCreateApi(APIView):
         description = serializers.CharField(allow_blank=True, default="")
         is_active = serializers.BooleanField(default=True)
 
-    class OutputSerializer(CategoryListApi.OutputSerializer):
-        """Класс, представляющий созданную категорию"""
+    OutputSerializer = CategoryListApi.OutputSerializer
 
     def post(self, request: Request) -> Response:
         """Метод, создающий категорию с проверенными свойствами"""
@@ -384,18 +376,12 @@ class CategoryDetailApi(APIView):
 
     permission_classes = [IsAdminRole]
 
-    class InputSerializer(ObjectIdSerializer):
-        """Класс, проверяющий идентификатор запрошенной категории"""
-
-    class OutputSerializer(CategoryListApi.OutputSerializer):
-        """Класс, представляющий запрошенную категорию"""
+    OutputSerializer = CategoryListApi.OutputSerializer
 
     def get(self, request: Request, category_id: str) -> Response:
         """Метод, возвращающий карточку категории"""
 
-        serializer = self.InputSerializer(data={"id": category_id})
-        serializer.is_valid(raise_exception=True)
-        category = category_get(category_id=serializer.validated_data["id"])
+        category = category_get(category_id=parse_object_id(category_id))
         if category is None:
             raise NotFound()
         return Response(self.OutputSerializer(category).data)
@@ -406,11 +392,8 @@ class CategoryUpdateApi(APIView):
 
     permission_classes = [IsAdminRole]
 
-    class InputSerializer(CategoryCreateApi.InputSerializer):
-        """Класс, проверяющий изменяемые свойства категории"""
-
-    class OutputSerializer(CategoryListApi.OutputSerializer):
-        """Класс, представляющий изменённую категорию"""
+    InputSerializer = CategoryCreateApi.InputSerializer
+    OutputSerializer = CategoryListApi.OutputSerializer
 
     def patch(self, request: Request, category_id: str) -> Response:
         """Метод, изменяющий только переданные свойства категории"""
@@ -431,16 +414,11 @@ class CategoryDeleteApi(APIView):
 
     permission_classes = [IsAdminRole]
 
-    class InputSerializer(ObjectIdSerializer):
-        """Класс, проверяющий идентификатор удаляемой категории"""
-
     def delete(self, request: Request, category_id: str) -> Response:
         """Метод, удаляющий неиспользуемую категорию"""
 
-        serializer = self.InputSerializer(data={"id": category_id})
-        serializer.is_valid(raise_exception=True)
         try:
-            category_delete(category_id=serializer.validated_data["id"])
+            category_delete(category_id=parse_object_id(category_id))
         except Category.DoesNotExist as exc:
             raise NotFound() from exc
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -496,8 +474,7 @@ class ReferenceCreateApi(APIView):
         value = serializers.CharField(max_length=255)
         is_active = serializers.BooleanField(default=True)
 
-    class OutputSerializer(ReferenceListApi.OutputSerializer):
-        """Класс, представляющий созданное значение справочника"""
+    OutputSerializer = ReferenceListApi.OutputSerializer
 
     def post(self, request: Request) -> Response:
         """Метод, создающий значение справочника с проверенными свойствами"""
@@ -513,11 +490,8 @@ class ReferenceUpdateApi(APIView):
 
     permission_classes = [IsAdminRole]
 
-    class InputSerializer(ReferenceCreateApi.InputSerializer):
-        """Класс, проверяющий изменяемые свойства значения справочника"""
-
-    class OutputSerializer(ReferenceListApi.OutputSerializer):
-        """Класс, представляющий изменённое значение справочника"""
+    InputSerializer = ReferenceCreateApi.InputSerializer
+    OutputSerializer = ReferenceListApi.OutputSerializer
 
     def patch(self, request: Request, reference_id: str) -> Response:
         """Метод, изменяющий переданные свойства значения справочника"""
@@ -538,16 +512,11 @@ class ReferenceDeleteApi(APIView):
 
     permission_classes = [IsAdminRole]
 
-    class InputSerializer(ObjectIdSerializer):
-        """Класс, проверяющий идентификатор удаляемого значения справочника"""
-
     def delete(self, request: Request, reference_id: str) -> Response:
         """Метод, удаляющий неиспользуемое значение справочника"""
 
-        serializer = self.InputSerializer(data={"id": reference_id})
-        serializer.is_valid(raise_exception=True)
         try:
-            reference_delete(reference_id=serializer.validated_data["id"])
+            reference_delete(reference_id=parse_object_id(reference_id))
         except Reference.DoesNotExist as exc:
             raise NotFound() from exc
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -557,9 +526,6 @@ class ListingApproveApi(APIView):
     """Класс, одобряющий объявление по запросу администратора"""
 
     permission_classes = [IsAdminRole]
-
-    class InputSerializer(ObjectIdSerializer):
-        """Класс, проверяющий идентификатор одобряемого объявления"""
 
     class OutputSerializer(serializers.ModelSerializer):
         """Класс, представляющий статус объявления и данные о последнем решении"""
@@ -574,9 +540,7 @@ class ListingApproveApi(APIView):
     def post(self, request: Request, resource_id: str) -> Response:
         """Метод, возвращающий объявление после одобрения"""
 
-        serializer = self.InputSerializer(data={"id": resource_id})
-        serializer.is_valid(raise_exception=True)
-        resource = resource_approve(actor=request.user, resource_id=serializer.validated_data["id"])
+        resource = resource_approve(actor=request.user, resource_id=parse_object_id(resource_id))
         return Response(self.OutputSerializer(resource).data)
 
 
@@ -585,18 +549,12 @@ class ListingHideApi(APIView):
 
     permission_classes = [IsAdminRole]
 
-    class InputSerializer(ObjectIdSerializer):
-        """Класс, проверяющий идентификатор скрываемого объявления"""
-
-    class OutputSerializer(ListingApproveApi.OutputSerializer):
-        """Класс, представляющий скрытое объявление"""
+    OutputSerializer = ListingApproveApi.OutputSerializer
 
     def post(self, request: Request, resource_id: str) -> Response:
         """Метод, возвращающий объявление после скрытия"""
 
-        serializer = self.InputSerializer(data={"id": resource_id})
-        serializer.is_valid(raise_exception=True)
-        resource = resource_hide(actor=request.user, resource_id=serializer.validated_data["id"])
+        resource = resource_hide(actor=request.user, resource_id=parse_object_id(resource_id))
         return Response(self.OutputSerializer(resource).data)
 
 
@@ -621,8 +579,7 @@ class ListingRejectApi(APIView):
 
         rejection_reason = StrictCharField(max_length=REJECTION_REASON_MAX_LENGTH)
 
-    class OutputSerializer(ListingApproveApi.OutputSerializer):
-        """Класс, представляющий отклонённое объявление"""
+    OutputSerializer = ListingApproveApi.OutputSerializer
 
     def post(self, request: Request, resource_id: str) -> Response:
         """Метод, проверяющий объявление и причину и возвращающий объявление после отклонения"""

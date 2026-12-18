@@ -1,39 +1,48 @@
 import { useState } from 'react'
-import { BOOKINGS } from '../../data/bookings'
-import type { Booking } from '../../types'
+import type { QueryResult } from '../../features/client/useQuery'
+import type { ClientBooking } from '../../services/clientBookings'
+import { displayTime } from '../../features/manager/calendar/calendarTime'
 import StatusPill from '../ui/StatusPill'
+import Button from '../ui/Button'
 import './BookingsCard.css'
 
-export type BookingsCardVariant = 'default' | 'wide'
-
-export interface BookingsCardProps {
-  variant?: BookingsCardVariant
-  items?: Booking[]
+interface BookingsCardProps {
+  query: QueryResult<ClientBooking[]>
+  onCancel?: (booking: ClientBooking) => void
 }
 
-export default function BookingsCard({ variant = 'default', items = BOOKINGS }: BookingsCardProps) {
-  const isWide = variant === 'wide'
+export default function BookingsCard({ query, onCancel }: BookingsCardProps) {
   const [confirmedOnly, setConfirmedOnly] = useState(false)
-  const visible = confirmedOnly ? items.filter((item) => item.status === 'Подтверждено') : items
+  const { result, retry } = query
+  if (!result) return <p role="status">Загружаем бронирования…</p>
+  if ('error' in result)
+    return (
+      <div role="alert">
+        Не удалось загрузить бронирования. <Button onClick={retry}>Повторить</Button>
+      </div>
+    )
 
+  const items = result.data
+  const visible = confirmedOnly ? items.filter((item) => item.status === 'CONFIRMED') : items
   return (
-    <article className={isWide ? 'bcard bcard--wide' : 'bcard'}>
+    <article className={onCancel ? 'bcard bcard--wide' : 'bcard'}>
       <div className="bcard__head">
-        {/* Mobile design uses a short label instead of the full card title. */}
-        <h3 className="bcard__title mobile-card-title">
-          <span className="desktop-only">Мои бронирования</span>
-          <span className="mobile-only">Пример интерфейса</span>
-        </h3>
-        <p className="bcard__sub">Пример интерфейса · демонстрационные данные</p>
-
-        <div className="bcard__tabs" role="group" aria-label="Фильтр примера бронирований">
+        {!onCancel && (
+          <h3 className="bcard__title">
+            <a className="account-link" href="#my-bookings">
+              Мои бронирования
+            </a>
+          </h3>
+        )}
+        <p className="bcard__sub">Московское время</p>
+        <div className="bcard__tabs" role="group" aria-label="Фильтр бронирований">
           <button
             type="button"
             className="tab"
             aria-pressed={!confirmedOnly}
             onClick={() => setConfirmedOnly(false)}
           >
-            Все запросы
+            Все брони
           </button>
           <button
             type="button"
@@ -45,16 +54,33 @@ export default function BookingsCard({ variant = 'default', items = BOOKINGS }: 
           </button>
         </div>
       </div>
-
       <ul className="bcard__rows" aria-live="polite">
-        {!visible.length && <li className="brow">Нет подходящих бронирований</li>}
-        {visible.map((booking) => (
-          <li className="brow" key={booking.id}>
+        {!visible.length && (
+          <li className="brow">
+            {items.length ? 'Нет подходящих бронирований' : 'У вас пока нет бронирований'}
+          </li>
+        )}
+        {(onCancel ? visible : visible.slice(0, 3)).map((item) => (
+          <li className="brow" key={item.id}>
             <div>
-              <p className="brow__title">{booking.title}</p>
-              <p className="brow__meta">{booking.meta}</p>
+              <p className="brow__title">
+                №{item.id} · {item.resource_name}
+              </p>
+              <p className="brow__meta">
+                {displayTime(item.start_at)} — {displayTime(item.end_at)} · Гостей — {item.guests}
+              </p>
             </div>
-            <StatusPill tone={booking.tone}>{booking.status}</StatusPill>
+            <StatusPill status={item.status} />
+            {onCancel && item.status === 'CONFIRMED' && (
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={`Отменить бронь №${item.id}`}
+                onClick={() => onCancel(item)}
+              >
+                Отменить
+              </Button>
+            )}
           </li>
         ))}
       </ul>

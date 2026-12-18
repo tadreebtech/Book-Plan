@@ -1,44 +1,23 @@
-/**
- * Domain types shared by data modules and components.
- *
- * Keeping the content shapes here makes it obvious what the UI expects and
- * what a future backend/database has to return.
- */
+import type { ResourceKind } from '../features/manager/resourceTypes'
 
-/** Visual tone of a booking status pill. */
-export type BookingTone = 'ok' | 'wait' | 'sent'
-
-/** A booking request shown in the "Мои бронирования" card. */
-export interface Booking {
-  id: string
-  title: string
-  meta: string
-  status: string
-  tone: BookingTone
-}
-
-/** A navigation link; `href` points to an in-page anchor (`#section-id`). */
 export interface NavLink {
   label: string
   href: string
 }
 
-/** Secondary category card (services / venues). */
 export interface Category {
-  id: string
+  id: ResourceKind
   label: string
   title: string
   text: string
 }
 
-/** Featured category card; its copy is split into design lines. */
 export interface FeaturedCategory {
   label: string
   title: string[]
   text: string[]
 }
 
-/** One step of the "Как забронировать" flow. */
 export interface BookingStep {
   id: string
   label: string
@@ -46,7 +25,6 @@ export interface BookingStep {
   text: string
 }
 
-/** One row of the "Поставщикам" list. */
 export interface ProviderStep {
   id: string
   num: string
@@ -54,18 +32,14 @@ export interface ProviderStep {
   text: string
 }
 
-/** A category card on the catalog page. */
 export interface CatalogCategory {
-  id: string
+  id: ResourceKind
   title: string
   description: string
-  /** Imported image URL from src/assets/catalog. */
   image: string
-  /** Accessible alternative text for the image. */
   imageAlt: string
 }
 
-/** "Для мероприятий" callout and its plan preview card. */
 export interface EventPlan {
   eyebrow: string
   title: string[]

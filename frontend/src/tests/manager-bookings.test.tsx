@@ -4,7 +4,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
-import { managerSession, response } from './apiFixtures'
+import { managerSession, resource, response } from './apiFixtures'
 
 const path = '/api/v1/provider/bookings/'
 const item = {
@@ -21,7 +21,7 @@ function page(results: unknown[], number = 1, count = results.length) {
   return response({ page: number, page_size: 12, count, results })
 }
 
-describe('Входящие бронирования TG-151', () => {
+describe('Входящие бронирования', () => {
   let root: ReturnType<typeof createRoot>
   let container: HTMLDivElement
   const fetchMock = vi.fn<typeof fetch>()
@@ -38,8 +38,7 @@ describe('Входящие бронирования TG-151', () => {
     fetchMock.mockImplementation(async (input, options) => {
       const url = new URL(String(input), 'http://localhost')
       if (url.pathname === '/api/v1/auth/session/') return response(managerSession)
-      if (url.pathname === '/api/v1/manager/resources/')
-        return page([{ id: 4, name: 'Аудитория 101' }])
+      if (url.pathname === '/api/v1/manager/resources/') return page([resource({ id: 4 })])
       if (url.pathname === path) {
         const status = url.searchParams.get('status')
         return page(!status || booking.status === status ? [booking] : [])
@@ -89,7 +88,7 @@ describe('Входящие бронирования TG-151', () => {
     return new URL(String(fetchMock.mock.lastCall![0]), 'http://localhost').searchParams
   }
 
-  it('позволяет открыть и закрыть детали с клавиатуры без отмены брони TG-152', async () => {
+  it('позволяет открыть и закрыть детали с клавиатуры без отмены брони', async () => {
     const user = userEvent.setup()
     await render()
     const page = within(container)
@@ -174,7 +173,7 @@ describe('Входящие бронирования TG-151', () => {
     expect(init?.method).toBe('POST')
     expect(new Headers(init?.headers).get('X-CSRFToken')).toBe('token')
     expect(container.querySelector('dialog')).toBeNull()
-    expect(container.querySelector('.incoming-status')?.textContent).toBe('Отменено')
+    expect(container.querySelector('.pill[data-status="CANCELLED"]')?.textContent).toBe('Отменено')
     expect(container.textContent).toContain('Бронирование №7 отменено.')
   })
 

@@ -1,52 +1,57 @@
-import { BOOKINGS_PREVIEW_NOTE } from '../../data/bookings'
+import { CATALOG_CATEGORIES } from '../../data/catalog'
+import { myBookings } from '../../services/clientBookings'
+import type { SessionUser } from '../../services/session'
+import { useQuery } from '../../features/client/useQuery'
 import BookingsCard from '../bookings/BookingsCard'
 import Button from '../ui/Button'
 import Lines from '../ui/Lines'
 import './HeroSection.css'
 
-export default function HeroSection() {
+function Preview() {
+  const bookings = useQuery(myBookings)
+  return <BookingsCard query={bookings} />
+}
+
+export default function HeroSection({ user }: { user: SessionUser | null }) {
   return (
     <section className="hero">
       <div className="container hero__inner">
         <div className="hero__content">
-          <p className="eyebrow">
-            <span className="desktop-only">Единая платформа бронирования</span>
-            <span className="mobile-only">Платформа бронирования</span>
-          </p>
-
+          <p className="eyebrow">Единая платформа бронирования</p>
           <h1>
-            <Lines lines={['Бронируйте', 'помещения, услуги', 'и заведения']} />
+            <Lines lines={['Бронируйте', 'аудитории, столики', 'и номера']} />
           </h1>
-
           <p className="hero__lead">
-            <span className="desktop-only">
-              Находите подходящие варианты и отправляйте запросы на выбранные даты. Для мероприятия
-              объединяйте несколько бронирований в отдельный план.
-            </span>
-            <span className="mobile-only">
-              Выбирайте ресурс и отправляйте запрос на нужную дату. Для мероприятия можно собрать
-              отдельный план.
-            </span>
+            Найдите место, выберите время и укажите число гостей. Мы проверим доступность и сразу
+            сообщим результат.
           </p>
-
           <div className="hero__actions">
-            <Button disabled title="Раздел в разработке">
-              Зарегистрироваться
-            </Button>
-            <Button variant="ghost" disabled title="Раздел в разработке">
-              Войти
-            </Button>
+            <Button href="#catalog">Найти ресурс</Button>
+            {user ? (
+              <Button variant="ghost" href="#my-bookings">
+                Мои брони
+              </Button>
+            ) : (
+              <Button variant="ghost" href="#register">
+                Зарегистрироваться
+              </Button>
+            )}
           </div>
-
-          <p className="hero__note">
-            <span className="desktop-only">Запрос на бронирование подтверждает поставщик.</span>
-            <span className="mobile-only">Бронирование подтверждает поставщик.</span>
-          </p>
         </div>
-
         <div className="hero__panel">
-          <BookingsCard />
-          <p className="panel-note">{BOOKINGS_PREVIEW_NOTE}</p>
+          {user ? (
+            <Preview />
+          ) : (
+            <div className="category-preview">
+              {CATALOG_CATEGORIES.map((category) => (
+                <a key={category.id} href={'#catalog?category=' + category.id}>
+                  <img src={category.image} alt="" width="90" height="72" />
+                  <strong>{category.title}</strong>
+                  <span aria-hidden="true">→</span>
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>

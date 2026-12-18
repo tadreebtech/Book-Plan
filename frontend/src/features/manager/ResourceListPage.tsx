@@ -39,24 +39,20 @@ export default function ResourceListPage(): ReactElement {
 
   useEffect(() => {
     const controller = new AbortController()
-    let isCurrent = true
     managerResources(controller.signal).then(
       (items) => {
-        if (!isCurrent) return
+        if (controller.signal.aborted) return
         setResources(items)
         setState('ready')
       },
       (failure: unknown) => {
-        if (!isCurrent) return
+        if (controller.signal.aborted) return
         setError(managerErrorMessage(failure))
         setIsDenied(isAccessError(failure))
         setState('error')
       },
     )
-    return () => {
-      isCurrent = false
-      controller.abort()
-    }
+    return () => controller.abort()
   }, [attempt])
 
   /** Функция, запрашивающая подтверждение и скрывающая выбранный собственный ресурс */
@@ -82,9 +78,11 @@ export default function ResourceListPage(): ReactElement {
   }
 
   const search = query.trim().toLocaleLowerCase('ru-RU')
-  const categoryIds = [
-    ...new Set(resources.flatMap((item) => (item.category === null ? [] : [item.category]))),
-  ].sort((first, second) => first - second)
+  const categories = new Map<number, string>()
+  for (const item of resources) {
+    if (item.category !== null)
+      categories.set(item.category, item.category_name || `Категория №${item.category}`)
+  }
   const filtered = resources.filter((resource) => {
     const matchesCategory =
       !category ||
@@ -173,11 +171,13 @@ export default function ResourceListPage(): ReactElement {
                 }}
               >
                 <option value="">Все категории</option>
-                {categoryIds.map((id) => (
-                  <option key={id} value={id}>
-                    Категория №{id}
-                  </option>
-                ))}
+                {[...categories]
+                  .sort((a, b) => a[1].localeCompare(b[1], 'ru', { numeric: true }))
+                  .map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
                 <option value="none">Без категории</option>
               </select>
             </label>
@@ -256,7 +256,7 @@ export default function ResourceListPage(): ReactElement {
                         <dd>
                           {resource.category === null
                             ? 'Не указана'
-                            : `Категория №${resource.category}`}
+                            : categories.get(resource.category)}
                         </dd>
                       </div>
                       <div>

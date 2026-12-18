@@ -1,11 +1,12 @@
 export type ResourceKind = 'UNIVERSITY_ROOM' | 'RESTAURANT_TABLE' | 'HOTEL_ROOM'
-export type ModerationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'HIDDEN'
+type ModerationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'HIDDEN'
 
 export interface ManagerResource {
   id: number
   name: string
   kind: ResourceKind
   category: number | null
+  category_name?: string | null
   price: string | null
   capacity: number
   manager: number

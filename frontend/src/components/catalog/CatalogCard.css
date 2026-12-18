@@ -1,13 +1,8 @@
-/**
- * Catalog card styles — design 01.1 "Выбор категории".
- * Uses only the approved palette: #2F6047 / #173A2A / #E6EFE5 / #F7F8F3.
- */
-
 .catalog-card {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--card-radius);
   background: var(--surface);
   overflow: hidden;
 }
@@ -24,7 +19,7 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  padding: 18px;
+  padding: var(--panel-padding);
 }
 
 .catalog-card__title {
@@ -47,27 +42,14 @@
 
 .catalog-card__action {
   width: 100%;
-  min-height: 42px;
   margin-top: 20px;
 }
-
-.catalog-card__note {
-  min-height: 1.5em;
-  margin-top: 8px;
-  text-align: center;
-  font-size: 11.5px;
-  color: var(--green);
-}
-
-/* ---- Tablet ---- */
 
 @media (max-width: 1024px) {
   .catalog-card__title {
     font-size: 20px;
   }
 }
-
-/* ---- Mobile ---- */
 
 @media (max-width: 640px) {
   .catalog-card__body {

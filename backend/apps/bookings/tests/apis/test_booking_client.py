@@ -47,6 +47,19 @@ def test_create_booking(api, user, resource, times):
     assert response.data["resource_name"] == "Аудитория 101"
 
 
+def test_create_rejects_fractional_resource_id(api, resource, times):
+    """Функция, проверяющая отказ в бронировании по дробному идентификатору ресурса"""
+
+    data = payload(resource, times)
+    data["resource"] = resource.pk + 0.5
+    response = api.post("/api/v1/bookings/", data, format="json")
+
+    assert response.status_code == 400
+    assert response.data["code"] == "VALIDATION_ERROR"
+    assert "resource" in response.data["details"]
+    assert not Booking.objects.exists()
+
+
 def test_requires_authentication(resource, times):
     """Функция, проверяющая отказ анонимному пользователю в списке и создании броней"""
 

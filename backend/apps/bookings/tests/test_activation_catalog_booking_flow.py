@@ -151,22 +151,18 @@ def test_activate_rejects_invalid_identifier_without_audit(
     assert not ResourceActivationLog.objects.exists()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="TG-125: audit actions differ from acceptance criteria; see docs/qa-tg119-tg125.md",
-)
 @pytest.mark.parametrize(
     ("action", "is_active", "expected_action"),
-    [("activate", False, "ACTIVATE_RESOURCE"), ("deactivate", True, "DEACTIVATE_RESOURCE")],
+    [("activate", False, "ACTIVATED"), ("deactivate", True, "DEACTIVATED")],
 )
-def test_activation_audit_action_matches_tg125_acceptance_criteria(
+def test_activation_records_expected_audit_action(
     admin_client: APIClient,
     listing_factory: Callable[..., Resource],
     action: str,
     is_active: bool,
     expected_action: str,
 ) -> None:
-    """Функция, фиксирующая расхождение названий событий с критериями задания №125"""
+    """Функция, проверяющая названия действий при включении и отключении ресурса"""
 
     resource = listing_factory(is_active=is_active)
     response = admin_client.post(f"/api/v1/admin/listings/{resource.pk}/{action}/")

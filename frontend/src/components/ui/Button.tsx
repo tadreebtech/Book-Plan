@@ -1,11 +1,11 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import './Button.css'
 
-export type ButtonVariant = 'primary' | 'ghost' | 'light'
+type ButtonVariant = 'primary' | 'ghost' | 'light' | 'danger'
 
-export type ButtonSize = 'md' | 'sm'
+type ButtonSize = 'md' | 'sm'
 
-export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
+interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
   href?: string
   variant?: ButtonVariant
   size?: ButtonSize

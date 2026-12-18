@@ -9,7 +9,7 @@
   max-width: 880px;
   padding: 32px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--card-radius);
   background: var(--surface);
 }
 
@@ -56,14 +56,10 @@
 }
 
 .resource-form__error {
-  color: #9b3928;
+  color: var(--danger-dark);
   font-size: 13px;
   font-weight: 400;
   overflow-wrap: anywhere;
-}
-
-.resource-form [aria-invalid='true'] {
-  border-color: #b34e3a;
 }
 
 .resource-form__footer {

@@ -6,17 +6,18 @@ import FAQSection from '../components/sections/FAQSection'
 import HeroSection from '../components/sections/HeroSection'
 import HowItWorksSection from '../components/sections/HowItWorksSection'
 import ProvidersSection from '../components/sections/ProvidersSection'
+import type { SessionUser } from '../services/session'
 
-export default function HomePage() {
+export default function HomePage({ user }: { user: SessionUser | null }) {
   return (
     <>
-      <HeroSection />
+      <HeroSection user={user} />
       <CategoriesSection />
       <HowItWorksSection />
-      <BookingsSection />
+      <BookingsSection signedIn={!!user} />
       <EventsSection />
       <ProvidersSection />
-      <CtaSection />
+      <CtaSection signedIn={!!user} />
       <FAQSection />
     </>
   )

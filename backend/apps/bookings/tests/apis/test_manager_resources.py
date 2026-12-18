@@ -75,6 +75,7 @@ def test_manager_creates_reads_and_updates_resource(
     assert data["manager"] == manager.pk
     assert data["name"] == "Meeting room"
     assert data["category"] == payload["category"]
+    assert data["category_name"] == "Rooms"
     assert data["price"] == payload["price"]
     assert data["capacity"] == payload["capacity"]
     assert data["is_active"] is True
@@ -354,3 +355,20 @@ def test_delete_allows_resource_with_ended_confirmed_booking(
     booking.refresh_from_db()
     assert owned_resource.is_active is False
     assert booking.status == BookingStatus.CONFIRMED
+
+
+def test_manager_category_options(manager_client, payload, client_user):
+    url = "/api/v1/manager/categories/"
+    inactive = Category.objects.create(name="Hidden", slug="hidden", is_active=False)
+    page = manager_client.get(url, {"page_size": 1})
+    assert page.status_code == 200
+    assert page.data["count"] == 1
+    assert page.data["results"] == [{"id": payload["category"], "name": "Rooms"}]
+    assert manager_client.post(url, {}, format="json").status_code == 405
+    invalid = manager_client.post(RESOURCES_URL, payload | {"category": inactive.pk}, format="json")
+    assert invalid.status_code == 400
+    assert "category" in invalid.data["details"]
+    guest = APIClient()
+    assert guest.get(url).status_code == 403
+    guest.force_authenticate(client_user)
+    assert guest.get(url).status_code == 403

@@ -8,6 +8,7 @@ import { managerErrorMessage } from '../managerError'
 import type { ManagerResource } from '../resourceTypes'
 import { displayTime } from '../calendar/calendarTime'
 import BookingDialog from './BookingDialog'
+import StatusPill from '../../../components/ui/StatusPill'
 import { statuses } from './statuses'
 import './bookings.css'
 
@@ -193,9 +194,7 @@ export default function BookingsPage() {
                   <p>С {displayTime(item.period.start_at)}</p>
                   <p>До {displayTime(item.period.end_at)}</p>
                 </div>
-                <span className="incoming-status" data-status={item.status}>
-                  {statuses[item.status]}
-                </span>
+                <StatusPill status={item.status} />
                 <button
                   className="manager-button manager-button--secondary"
                   type="button"

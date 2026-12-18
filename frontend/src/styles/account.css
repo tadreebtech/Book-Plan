@@ -1,0 +1,167 @@
+.account-page {
+  padding-block: clamp(32px, 5vw, 56px);
+}
+
+.account-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  padding: clamp(20px, 4vw, 38px);
+  display: grid;
+  gap: 20px;
+}
+
+.auth-form {
+  max-width: 500px;
+  margin-inline: auto;
+  box-shadow: 0 12px 40px #173a2a08;
+}
+
+.account-page h1 {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 42px);
+}
+
+.account-muted,
+.account-error {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.account-error {
+  background: var(--danger-soft);
+  color: var(--danger-dark);
+  padding: 14px 16px;
+  border-radius: var(--control-radius);
+}
+
+.account-link {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-form fieldset,
+.account-pair,
+.account-form {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.auth-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.account-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.account-heading,
+.account-pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.account-heading {
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.account-pagination {
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.account-page > [role='status'] {
+  margin-bottom: 18px;
+  color: var(--green);
+}
+
+.manager-dialog .account-form :is(fieldset, .manager-actions) {
+  margin-block: 0;
+}
+
+.category-preview {
+  display: grid;
+  gap: 10px;
+}
+
+.category-preview a {
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  padding: 10px;
+  gap: 16px;
+}
+
+.category-preview img {
+  width: clamp(64px, 22%, 100px);
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.category-preview a:hover strong {
+  text-decoration: underline;
+}
+.category-preview strong {
+  font-weight: 500;
+}
+.category-preview span {
+  margin-left: auto;
+  color: var(--green);
+  padding-right: 8px;
+}
+
+.catalog-search {
+  margin-block: 24px;
+  grid-template-columns: minmax(0, 2fr) minmax(200px, 1fr) auto;
+  padding: var(--panel-padding);
+  border-radius: var(--card-radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  align-items: end;
+}
+
+@media (min-width: 851px) {
+  .catalog-search:has(.btn--ghost) {
+    grid-template-columns: minmax(0, 2fr) minmax(200px, 1fr) auto auto;
+  }
+}
+
+.catalog-card__body .eyebrow {
+  margin-bottom: 10px;
+}
+
+@media (max-width: 850px) {
+  .catalog-search {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 541px) and (max-width: 850px) {
+  .catalog-search button:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 540px) {
+  .catalog-search,
+  .account-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .account-heading .btn {
+    width: 100%;
+  }
+
+  .category-preview a {
+    gap: 10px;
+  }
+}

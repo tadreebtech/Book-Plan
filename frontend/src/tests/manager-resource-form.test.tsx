@@ -4,28 +4,14 @@ import type { Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Mock } from 'vitest'
 import App from '../App'
-import { managerSession, response } from './apiFixtures'
+import { categoryOptions, managerSession, resource, response } from './apiFixtures'
 import ManagerAccess from '../features/manager/ManagerAccess'
 import ResourceFormPage from '../features/manager/ResourceFormPage'
 import type { ManagerResource } from '../features/manager/resourceTypes'
 
-const existing: ManagerResource = {
-  id: 12,
-  name: 'Аудитория 101',
-  kind: 'UNIVERSITY_ROOM',
-  category: 1,
-  price: '1200.50',
-  capacity: 30,
-  manager: 7,
-  is_active: true,
-  status: 'ACTIVE',
-  moderation_status: 'PENDING',
-  rejection_reason: '',
-  created_at: '2026-12-11T10:00:00Z',
-  updated_at: '2026-12-11T10:00:00Z',
-}
+const existing = resource({ id: 12 })
 
-describe('Форма ресурса: TG-161', () => {
+describe('Форма ресурса', () => {
   let container: HTMLDivElement
   let root: Root
   let fetchMock: Mock<typeof fetch>
@@ -58,6 +44,7 @@ describe('Форма ресурса: TG-161', () => {
       if (options?.method === 'POST' || options?.method === 'PATCH') {
         return response(item, options.method === 'POST' ? 201 : 200)
       }
+      if (url.startsWith('/api/v1/manager/categories/?')) return categoryOptions()
       if (url === '/api/v1/auth/session/') return response(managerSession)
       if (url === `/api/v1/manager/resources/${item.id}/`) return response(item)
       return response({ code: 'NOT_FOUND' }, 404)
@@ -197,6 +184,17 @@ describe('Форма ресурса: TG-161', () => {
     expect(saved).toHaveBeenCalledExactlyOnceWith('updated')
   })
 
+  it('не подтверждает сохранение, если сервер вернул другой ресурс', async () => {
+    serve()
+    await renderForm(existing.id)
+    await change('name', 'Новый зал')
+    fetchMock.mockResolvedValueOnce(response(resource({ id: 99 })))
+    await submit()
+    expect(saved).not.toHaveBeenCalled()
+    expect(container.querySelector('[role="alert"]')).not.toBeNull()
+    expect(container.querySelector<HTMLInputElement>('#resource-name')?.value).toBe('Новый зал')
+  })
+
   it('сохраняет пустые старые поля при изменении названия', async () => {
     serve({ ...existing, category: null, price: null })
     await renderForm(12)
@@ -275,13 +273,48 @@ describe('Форма ресурса: TG-161', () => {
     expect(saved).not.toHaveBeenCalled()
   })
 
-  it('работает без отсутствующего API справочника категорий', async () => {
-    serve()
-
+  it('блокирует создание без категорий, но разрешает правки существующего ресурса', async () => {
+    const empty = () => response({ count: 0, page: 1, page_size: 100, results: [] })
+    fetchMock.mockResolvedValueOnce(response(managerSession)).mockResolvedValueOnce(empty())
     await renderForm()
+    const saveButton = () => container.querySelector<HTMLButtonElement>('button[type=submit]')!
+    expect(container.textContent).toContain('Нет активных категорий')
+    expect(saveButton().disabled).toBe(true)
+    await submit()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    fetchMock.mockResolvedValueOnce(response(existing)).mockResolvedValueOnce(empty())
+    await renderForm(existing.id)
+    await change('name', 'Обновлённая аудитория')
+    expect(saveButton().disabled).toBe(false)
+    fetchMock.mockResolvedValueOnce(response(existing))
+    await submit()
+    expect(saved).toHaveBeenCalledWith('updated')
+  })
 
-    expect(container.querySelector('#resource-category')).toBeInstanceOf(HTMLInputElement)
-    expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual(['/api/v1/auth/session/'])
+  it('показывает названия активных категорий в форме', async () => {
+    serve()
+    await renderForm()
+    const select = container.querySelector<HTMLSelectElement>('#resource-category')!
+    expect([...select.options].map((option) => option.textContent)).toEqual([
+      'Выберите категорию',
+      'Аудитории',
+      'Кафе',
+    ])
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/manager/categories/?page_size=100&page=1',
+      expect.anything(),
+    )
+  })
+
+  it('сохраняет прежнюю неактивную категорию при обновлении другого поля', async () => {
+    serve({ ...existing, category: 98, category_name: 'Прежняя' })
+    await renderForm(12)
+    expect(container.querySelector('#resource-category')?.textContent).toContain(
+      'Прежняя (неактивна)',
+    )
+    await change('name', 'Другой зал')
+    await submit()
+    expect(JSON.parse(String(fetchMock.mock.lastCall?.[1]?.body))).toEqual({ name: 'Другой зал' })
   })
 
   it('выводит ошибку неизвестного ID категории от существующего API ресурсов', async () => {
@@ -304,14 +337,14 @@ describe('Форма ресурса: TG-161', () => {
     )
     await renderForm()
     await fillValid()
-    await change('category', '999999')
+    await change('category', '2')
 
     await submit()
 
     expect(container.querySelector('#resource-category-error')?.textContent).toBe(
       'Категория не найдена.',
     )
-    expect((container.querySelector('#resource-category') as HTMLInputElement).value).toBe('999999')
+    expect((container.querySelector('#resource-category') as HTMLSelectElement).value).toBe('2')
     expect(saved).not.toHaveBeenCalled()
   })
 

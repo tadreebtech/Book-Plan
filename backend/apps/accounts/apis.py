@@ -8,7 +8,8 @@ from apps.accounts.models import Role, User
 from apps.accounts.permissions import IsAdminRole
 from apps.accounts.selectors import user_get, user_get_display_name, user_list
 from apps.accounts.services import user_block, user_role_change, user_unblock
-from apps.common.pagination import MAX_DB_ID, PaginationInputSerializer, paginated_response_data
+from apps.common.apis import ObjectIdSerializer, parse_object_id
+from apps.common.pagination import PaginationInputSerializer, paginated_response_data
 
 
 def role_parse(value: str) -> str:
@@ -86,34 +87,16 @@ class UserDetailApi(APIView):
 
     permission_classes = [IsAdminRole]
 
-    class InputSerializer(serializers.Serializer):
-        """Класс, проверяющий идентификатор пользователя из адреса запроса"""
+    class OutputSerializer(UserListApi.OutputSerializer):
+        """Класс, дополняющий данные пользователя временем изменения и последнего входа"""
 
-        id = serializers.IntegerField(min_value=1, max_value=MAX_DB_ID)
-
-    class OutputSerializer(serializers.Serializer):
-        """Класс, представляющий расширенные данные пользователя в ответе API"""
-
-        id = serializers.IntegerField()
-        email = serializers.EmailField()
-        name = serializers.SerializerMethodField()
-        role = serializers.CharField()
-        is_active = serializers.BooleanField()
-        created_at = serializers.DateTimeField()
         updated_at = serializers.DateTimeField()
         last_login = serializers.DateTimeField(allow_null=True)
-
-        def get_name(self, user: User) -> str:
-            """Метод, возвращающий полное имя или логин при отсутствии имени"""
-
-            return user_get_display_name(user=user)
 
     def get(self, request: Request, user_id: str) -> Response:
         """Метод, возвращающий расширенные данные выбранного пользователя"""
 
-        serializer = self.InputSerializer(data={"id": user_id})
-        serializer.is_valid(raise_exception=True)
-        user = user_get(user_id=serializer.validated_data["id"])
+        user = user_get(user_id=parse_object_id(user_id))
         if user is None:
             raise NotFound()
         return Response(self.OutputSerializer(user).data)
@@ -124,11 +107,6 @@ class UserBlockApi(APIView):
 
     permission_classes = [IsAdminRole]
 
-    class InputSerializer(serializers.Serializer):
-        """Класс, проверяющий идентификатор пользователя для блокировки"""
-
-        id = serializers.IntegerField(min_value=1, max_value=MAX_DB_ID)
-
     class OutputSerializer(serializers.Serializer):
         """Класс, представляющий статус пользователя после блокировки"""
 
@@ -138,10 +116,8 @@ class UserBlockApi(APIView):
     def post(self, request: Request, user_id: str) -> Response:
         """Метод, блокирующий пользователя и возвращающий его текущий статус"""
 
-        serializer = self.InputSerializer(data={"id": user_id})
-        serializer.is_valid(raise_exception=True)
         try:
-            user = user_block(actor=request.user, user_id=serializer.validated_data["id"])
+            user = user_block(actor=request.user, user_id=parse_object_id(user_id))
         except User.DoesNotExist as exc:
             raise NotFound() from exc
         return Response(self.OutputSerializer(user).data)
@@ -152,24 +128,13 @@ class UserUnblockApi(APIView):
 
     permission_classes = [IsAdminRole]
 
-    class InputSerializer(serializers.Serializer):
-        """Класс, проверяющий идентификатор пользователя для разблокировки"""
-
-        id = serializers.IntegerField(min_value=1, max_value=MAX_DB_ID)
-
-    class OutputSerializer(serializers.Serializer):
-        """Класс, представляющий статус пользователя после разблокировки"""
-
-        id = serializers.IntegerField()
-        is_active = serializers.BooleanField()
+    OutputSerializer = UserBlockApi.OutputSerializer
 
     def post(self, request: Request, user_id: str) -> Response:
         """Метод, снимающий блокировку и возвращающий текущий статус пользователя"""
 
-        serializer = self.InputSerializer(data={"id": user_id})
-        serializer.is_valid(raise_exception=True)
         try:
-            user = user_unblock(actor=request.user, user_id=serializer.validated_data["id"])
+            user = user_unblock(actor=request.user, user_id=parse_object_id(user_id))
         except User.DoesNotExist as exc:
             raise NotFound() from exc
         return Response(self.OutputSerializer(user).data)
@@ -180,10 +145,9 @@ class UserRoleChangeApi(APIView):
 
     permission_classes = [IsAdminRole]
 
-    class InputSerializer(serializers.Serializer):
+    class InputSerializer(ObjectIdSerializer):
         """Класс, проверяющий идентификатор пользователя и новую роль"""
 
-        id = serializers.IntegerField(min_value=1, max_value=MAX_DB_ID)
         role = serializers.CharField()
 
         def validate_role(self, value: str) -> str:

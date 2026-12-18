@@ -1,22 +1,23 @@
 # Брони платформы для администратора
 
-Методы доступны роли `ADMIN` и только читают данные: `POST`, `PUT`, `PATCH`, `DELETE` дают `405`.
+Только чтение для `ADMIN`. Запросы `POST`, `PUT`, `PATCH` и `DELETE` вернут `405`.
 
 ## Список
 
-`GET /admin/bookings/`
+`GET /api/v1/admin/bookings/`
 
-- `status`: `CONFIRMED`, `CANCELLED` или `COMPLETED`
-- `date_from`: `YYYY-MM-DD`: брони, закончившиеся после начала этого дня
-- `date_to`: `YYYY-MM-DD`: брони, начавшиеся до конца этого дня
-- `category`: `UNIVERSITY_ROOM`, `RESTAURANT_TABLE` или `HOTEL_ROOM`
-- `provider`: `id` менеджера ресурса
-- `client`: `id` клиента
-- `ordering`: `-created_at` (по умолчанию), `created_at`, `start_at`, `-start_at`
-- `page`, `page_size`: [пагинация](README.md#пагинация)
+- `status` — `CONFIRMED`, `CANCELLED` или `COMPLETED`
+- `date_from` — первый день периода (`YYYY-MM-DD`)
+- `date_to` — последний день периода (`YYYY-MM-DD`)
+- `category` — `UNIVERSITY_ROOM`, `RESTAURANT_TABLE` или `HOTEL_ROOM`
+- `provider` — `id` менеджера ресурса
+- `client` — `id` клиента
+- `ordering` — `-created_at` (по умолчанию), `created_at`, `start_at`, `-start_at`
+- `page`, `page_size` — [пагинация](README.md#пагинация)
 
-Пара `date_from` и `date_to` выбирает брони, которые хотя бы частично пришлись на эти дни.
-Даты берутся в часовом поясе проекта, `date_from` не может быть позже `date_to`.
+Даты включаются целиком по московскому времени. Можно задать одну или обе границы.
+При `date_from > date_to` сервер вернёт `400 VALIDATION_ERROR`.
+Достаточно частичного пересечения брони с периодом.
 
 ```json
 {
@@ -39,15 +40,16 @@
 }
 ```
 
-`status` приходит в том виде, в каком хранится в базе.
+Сервер возвращает сохранённый `status`. Пересчёт по времени окончания действует
+только в [клиентском API](api-bookings.md#объект-брони).
 
 ## Карточка
 
-`GET /admin/bookings/{id}/`
+`GET /api/v1/admin/bookings/{id}/`
 
-Дополняет элемент списка:
+Карточка дополняет запись из списка.
 
-- `resource`: `capacity` и `is_active`
-- `provider`: `id`, `email`, `name` менеджера или `null`
-- `guests`: число гостей
-- `updated_at`: время последнего изменения
+- `resource` — `capacity` и `is_active`
+- `provider` — `id`, `email`, `name` менеджера или `null`
+- `guests` — число гостей
+- `updated_at` — время последнего изменения

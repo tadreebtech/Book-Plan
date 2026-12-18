@@ -1,12 +1,10 @@
-import type { ReactNode } from 'react'
-import type { BookingTone } from '../../types'
+import { statuses } from '../../features/manager/bookings/statuses'
 import './StatusPill.css'
 
-export interface StatusPillProps {
-  tone?: BookingTone
-  children: ReactNode
-}
-
-export default function StatusPill({ tone = 'sent', children }: StatusPillProps) {
-  return <span className={`pill pill--${tone}`}>{children}</span>
+export default function StatusPill({ status }: { status: keyof typeof statuses }) {
+  return (
+    <span className="pill" data-status={status}>
+      {statuses[status]}
+    </span>
+  )
 }

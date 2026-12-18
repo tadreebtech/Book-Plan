@@ -9,7 +9,7 @@ from rest_framework.views import APIView
 from apps.accounts.permissions import IsAdminRole
 from apps.bookings.models import BookingStatus, Resource
 from apps.bookings.services import resource_activate, resource_deactivate
-from apps.common.pagination import MAX_DB_ID
+from apps.common.apis import parse_object_id
 
 
 class AdminListingActivationApi(APIView):
@@ -17,11 +17,6 @@ class AdminListingActivationApi(APIView):
 
     permission_classes = [IsAuthenticated, IsAdminRole]
     service = None
-
-    class InputSerializer(serializers.Serializer):
-        """Класс, проверяющий идентификатор ресурса из адреса запроса"""
-
-        id = serializers.IntegerField(min_value=1, max_value=MAX_DB_ID)
 
     class OutputSerializer(serializers.Serializer):
         """Класс, представляющий активность ресурса и число действующих броней"""
@@ -40,10 +35,8 @@ class AdminListingActivationApi(APIView):
     def post(self, request: Request, resource_id: str) -> Response:
         """Метод, меняющий активность ресурса и возвращающий его текущее состояние"""
 
-        serializer = self.InputSerializer(data={"id": resource_id})
-        serializer.is_valid(raise_exception=True)
         try:
-            resource = self.service(actor=request.user, resource_id=serializer.validated_data["id"])
+            resource = self.service(actor=request.user, resource_id=parse_object_id(resource_id))
         except Resource.DoesNotExist as exc:
             raise NotFound() from exc
         return Response(self.OutputSerializer(resource).data)
