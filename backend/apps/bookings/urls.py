@@ -29,6 +29,7 @@ from apps.bookings.manager_apis import (
     ManagerResourceDetailApi,
     ManagerResourceListApi,
     ManagerResourceUpdateApi,
+    ProviderBookingCancelApi,
     ProviderBookingDetailApi,
     ProviderBookingListApi,
     ProviderListingDetailApi,
@@ -121,6 +122,11 @@ urlpatterns = [
         "provider/listings/<str:resource_id>/",
         ProviderListingDetailApi.as_view(),
         name="provider-listing-detail",
+    ),
+    path(
+        "provider/bookings/<str:booking_id>/cancel/",
+        ProviderBookingCancelApi.as_view(),
+        name="provider-booking-cancel",
     ),
     path("provider/bookings/", ProviderBookingListApi.as_view(), name="provider-booking-list"),
     path(

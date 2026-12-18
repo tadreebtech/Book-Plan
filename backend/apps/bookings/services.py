@@ -131,19 +131,41 @@ def booking_cancel(*, user: User, booking_id: int) -> Booking:
         except Booking.DoesNotExist as exc:
             raise NotFound("Booking not found.") from exc
 
-        if booking.status == BookingStatus.CANCELLED:
-            raise BookingConflict("Booking is already cancelled.", code="ALREADY_CANCELLED")
+        return _cancel_locked_booking(booking)
 
-        if booking.status == BookingStatus.COMPLETED or booking.end_at <= timezone.now():
-            raise BookingConflict(
-                "Completed bookings cannot be cancelled.",
-                code="BOOKING_COMPLETED",
-            )
 
-        booking.status = BookingStatus.CANCELLED
-        _booking_full_clean(booking=booking)
-        booking.save(update_fields=["status", "updated_at"])
-        return booking
+@transaction.atomic
+def manager_booking_cancel(*, actor: User, booking_id: int) -> Booking:
+    """Блокирует бронь и ресурс до проверки текущего владельца и смены статуса."""
+
+    if not actor.is_active or actor.role != Role.MANAGER:
+        raise PermissionDenied()
+    try:
+        booking = Booking.objects.select_for_update().select_related("resource").get(pk=booking_id)
+    except Booking.DoesNotExist as exc:
+        raise NotFound("Booking not found.") from exc
+
+    if booking.resource.manager_id != actor.pk:
+        raise PermissionDenied()
+    return _cancel_locked_booking(booking)
+
+
+def _cancel_locked_booking(booking: Booking) -> Booking:
+    """Единые правила отмены для клиента и менеджера внутри транзакции."""
+
+    if booking.status == BookingStatus.CANCELLED:
+        raise BookingConflict("Booking is already cancelled.", code="ALREADY_CANCELLED")
+
+    if booking.status == BookingStatus.COMPLETED or booking.end_at <= timezone.now():
+        raise BookingConflict(
+            "Completed bookings cannot be cancelled.",
+            code="BOOKING_COMPLETED",
+        )
+
+    booking.status = BookingStatus.CANCELLED
+    _booking_full_clean(booking=booking)
+    booking.save(update_fields=["status", "updated_at"])
+    return booking
 
 
 def _category_save(*, category: Category) -> Category:
