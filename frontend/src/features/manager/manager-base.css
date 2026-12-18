@@ -30,9 +30,19 @@
   color: var(--green-dark);
 }
 
+.manager-header nav {
+  display: flex;
+  gap: 24px;
+}
+
 .manager-header nav a {
   display: block;
   padding-block: 29px;
+  color: var(--muted);
+}
+
+.manager-header nav a[aria-current],
+.manager-header nav a:hover {
   color: var(--green);
   font-weight: 600;
   border-bottom: 3px solid var(--green);
@@ -259,5 +269,18 @@
 @media (prefers-reduced-motion: reduce) {
   .manager-spinner {
     animation: none;
+  }
+}
+
+@media (max-width: 460px) {
+  .manager-header__inner {
+    flex-direction: column;
+    align-items: flex-start;
+    padding-top: 16px;
+    gap: 4px;
+  }
+
+  .manager-header nav a {
+    padding-block: 12px;
   }
 }

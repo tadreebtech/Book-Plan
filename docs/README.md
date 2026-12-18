@@ -98,3 +98,4 @@ curl -u client:password http://localhost:8000/api/v1/listings/
 - [Мои ресурсы](ui-manager-resource-list.md)
 - [Создание и редактирование](ui-manager-resource-form.md)
 - [Часы работы](ui-manager-schedule.md)
+- [Календарь бронирований и блокировок](ui-manager-calendar.md)

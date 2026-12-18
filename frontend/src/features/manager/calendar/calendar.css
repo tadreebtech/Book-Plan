@@ -1,0 +1,122 @@
+.manager-calendar .manager-heading .manager-field {
+  width: min(100%, 320px);
+}
+
+.calendar-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+}
+
+.calendar-info,
+.calendar-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.calendar-info {
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.calendar-info [role='status'] {
+  margin-left: auto;
+}
+
+.calendar-key::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--event-color);
+}
+
+.calendar-booking {
+  --event-color: var(--green);
+}
+
+.calendar-block {
+  --event-color: #a24333;
+}
+
+.manager-calendar .fc {
+  --fc-border-color: var(--border);
+  --fc-button-bg-color: var(--green);
+  --fc-button-border-color: var(--green);
+  --fc-button-hover-bg-color: var(--green-hover);
+  --fc-button-hover-border-color: var(--green-hover);
+  --fc-button-active-bg-color: var(--green-dark);
+  --fc-button-active-border-color: var(--green-dark);
+  --fc-today-bg-color: var(--green-soft);
+  --fc-page-bg-color: var(--surface);
+  font-size: 14px;
+}
+
+.manager-calendar .fc .fc-toolbar-title {
+  font-size: clamp(20px, 3vw, 28px);
+}
+
+.manager-calendar .fc-toolbar-title::first-letter {
+  text-transform: uppercase;
+}
+
+.manager-calendar .fc .fc-event {
+  background: var(--event-color);
+  border-color: var(--event-color);
+  padding-inline: 3px;
+  overflow: hidden;
+}
+
+.manager-calendar .fc .calendar-cancelled {
+  text-decoration: line-through;
+  color: white;
+  opacity: 0.65;
+}
+
+.manager-calendar .fc .fc-col-header-cell {
+  color: var(--muted);
+  padding-block: 8px;
+  font-weight: 500;
+}
+
+.manager-calendar .fc .fc-timegrid-slot {
+  height: 30px;
+}
+
+@media (max-width: 820px) {
+  .calendar-panel {
+    padding: 12px;
+  }
+
+  .manager-calendar .fc .fc-toolbar {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .manager-calendar .fc-toolbar-chunk:nth-child(2) {
+    order: -1;
+    width: 100%;
+  }
+
+  .manager-calendar .fc .fc-view-harness {
+    overflow-x: auto;
+  }
+
+  .manager-calendar .fc .fc-timegrid {
+    min-width: 700px;
+  }
+
+  .manager-calendar .fc .fc-daygrid {
+    min-width: 560px;
+  }
+
+  .manager-calendar .fc .fc-button {
+    font-size: 13px;
+    min-height: 40px;
+  }
+}
