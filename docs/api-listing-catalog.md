@@ -47,8 +47,8 @@ curl -u client:password "http://localhost:8000/api/v1/listings/?category=UNIVERS
 
 ## Назначение менеджера
 
-`Resource.manager` ссылается на пользователя с ролью `MANAGER`; в описаниях задач эта роль
-также называется `Provider`. Один менеджер может управлять несколькими ресурсами через
+`Resource.manager` ссылается на пользователя с ролью `MANAGER` (`Provider`).
+Один менеджер может управлять несколькими ресурсами через
 `User.managed_resources`. Форма Django admin и `Resource.full_clean()` требуют менеджера
 и отклоняют пользователя с другой ролью.
 

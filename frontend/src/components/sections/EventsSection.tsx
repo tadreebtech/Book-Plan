@@ -9,15 +9,15 @@ export default function EventsSection() {
         <div className="event">
           <div>
             <p className="eyebrow">{EVENT_PLAN.eyebrow}</p>
-            <h3>
+            <h2>
               <Lines lines={EVENT_PLAN.title} />
-            </h3>
+            </h2>
             <p>{EVENT_PLAN.text}</p>
           </div>
 
           <div className="plan">
             <p className="label">{EVENT_PLAN.planLabel}</p>
-            <h4>{EVENT_PLAN.planTitle}</h4>
+            <h3>{EVENT_PLAN.planTitle}</h3>
             <ul className="chips">
               {EVENT_PLAN.planItems.map((item) => (
                 <li className="chip" key={item}>
@@ -25,12 +25,7 @@ export default function EventsSection() {
                 </li>
               ))}
             </ul>
-            <p>
-              <span className="desktop-only">{EVENT_PLAN.planNote}</span>
-              <span className="mobile-only">
-                Для отдельного бронирования создавать план не нужно.
-              </span>
-            </p>
+            <p>{EVENT_PLAN.planNote}</p>
           </div>
         </div>
       </div>

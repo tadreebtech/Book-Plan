@@ -23,7 +23,7 @@ export default function FAQSection({ items = FAQS }: FAQSectionProps) {
           <div className="faq__head">
             <p className="eyebrow">ВОПРОСЫ И ОТВЕТЫ</p>
             <h2>Частые вопросы</h2>
-            <p className="faq__lead">О пользе ресурсов, бронирований и работе с платформой.</p>
+            <p className="faq__lead">О поиске, бронировании и работе с платформой.</p>
           </div>
 
           <div className="faqs">
@@ -36,10 +36,12 @@ export default function FAQSection({ items = FAQS }: FAQSectionProps) {
                     className="faq__trigger"
                     onClick={() => toggle(faq.id)}
                     aria-expanded={open}
-                    aria-controls={`faq-answer-${faq.id}`}
+                    aria-controls={open ? `faq-answer-${faq.id}` : undefined}
                   >
                     <span className="faq__question">{faq.question}</span>
-                    <span className="faq__icon">{open ? '−' : '+'}</span>
+                    <span className="faq__icon" aria-hidden="true">
+                      {open ? '−' : '+'}
+                    </span>
                   </button>
                   {open && (
                     <div className="faq__answer" id={`faq-answer-${faq.id}`} role="region">

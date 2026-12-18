@@ -163,7 +163,11 @@ export default function CalendarDialog({ selection, resources, close, saved }: D
           >
             Отмена
           </button>
-          <button className="manager-button" type="submit" disabled={busy}>
+          <button
+            className={deleting ? 'manager-button manager-button--danger' : 'manager-button'}
+            type="submit"
+            disabled={busy}
+          >
             {busy
               ? 'Выполняем…'
               : deleting

@@ -6,6 +6,7 @@ export interface ManagerResource {
   name: string
   kind: ResourceKind
   category: number | null
+  category_name?: string | null
   price: string | null
   capacity: number
   manager: number

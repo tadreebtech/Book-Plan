@@ -28,9 +28,9 @@
 
 .blocks-form,
 .blocks-list {
-  padding: 24px;
+  padding: var(--panel-padding);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--card-radius);
   background: var(--surface);
 }
 
@@ -50,9 +50,9 @@
 .blocks-warning {
   margin: 0 0 16px;
   padding: 16px;
-  border-radius: 8px;
-  background: #fff5d9;
-  color: #745021;
+  border-radius: var(--control-radius);
+  background: var(--warning-soft);
+  color: var(--warning);
 }
 
 .blocks-list ul {
@@ -107,6 +107,12 @@
   text-decoration: none;
 }
 
+.blocks-hint a {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .blocks-hint {
   margin: 16px 0 0;
   font-size: 14px;
@@ -115,10 +121,5 @@
 @media (max-width: 760px) {
   .blocks {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .blocks-form,
-  .blocks-list {
-    padding: 18px;
   }
 }

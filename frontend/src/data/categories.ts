@@ -8,15 +8,15 @@ export const FEATURED_CATEGORY: FeaturedCategory = {
 
 export const CATEGORIES: Category[] = [
   {
-    id: 'services',
-    label: '02 / Услуги',
-    title: 'Специалисты и оборудование',
-    text: 'Фотографы, кейтеринг, музыканты и аренда',
+    id: 'RESTAURANT_TABLE',
+    label: '02 / Рестораны',
+    title: 'Столики в ресторанах',
+    text: 'Для деловой встречи или семейного ужина',
   },
   {
-    id: 'venues',
-    label: '03 / Заведения',
-    title: 'Места для встреч и отдыха',
-    text: 'Кафе, рестораны, бары и банкетные залы',
+    id: 'HOTEL_ROOM',
+    label: '03 / Отели',
+    title: 'Номера в отелях',
+    text: 'Для отдыха и командировок',
   },
 ]

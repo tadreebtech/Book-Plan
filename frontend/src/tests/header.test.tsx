@@ -11,7 +11,7 @@ describe('Мобильная навигация', () => {
 
   beforeEach(async () => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-    mobile = window.matchMedia('(max-width: 1080px)')
+    mobile = window.matchMedia('(max-width: 1180px)')
     vi.spyOn(window, 'matchMedia').mockReturnValue(mobile)
     container = document.createElement('div')
     document.body.append(container)

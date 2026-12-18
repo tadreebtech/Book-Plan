@@ -108,7 +108,7 @@ export default function BookingDialog({ id, close, onChanged }: Props) {
         {confirming ? (
           <button
             type="button"
-            className="manager-button booking-cancel"
+            className="manager-button manager-button--danger"
             disabled={busy}
             onClick={cancel}
           >
@@ -118,7 +118,7 @@ export default function BookingDialog({ id, close, onChanged }: Props) {
           canCancel && (
             <button
               type="button"
-              className="manager-button booking-cancel"
+              className="manager-button manager-button--danger"
               onClick={() => setConfirming(true)}
             >
               Отменить бронь

@@ -174,7 +174,7 @@ describe('Входящие бронирования TG-151', () => {
     expect(init?.method).toBe('POST')
     expect(new Headers(init?.headers).get('X-CSRFToken')).toBe('token')
     expect(container.querySelector('dialog')).toBeNull()
-    expect(container.querySelector('.incoming-status')?.textContent).toBe('Отменено')
+    expect(container.querySelector('.pill[data-status="CANCELLED"]')?.textContent).toBe('Отменено')
     expect(container.textContent).toContain('Бронирование №7 отменено.')
   })
 

@@ -20,15 +20,17 @@
 Для запуска базы и backend нужны Docker и Docker Compose. Frontend запускается отдельно через npm.
 
 ```bash
-cp .env.example .env
-docker compose up --build
-docker compose exec backend python manage.py createsuperuser
+test -f .env || cp .env.example .env
+docker compose up -d --build
 ```
 
 Миграции применяются при старте контейнера. После запуска доступны:
 
 - Проверка сессии API — <http://localhost:8000/api/v1/auth/session/>
 - Django admin: <http://localhost:8000/admin/>
+
+Для пустой базы [создайте первого администратора](docs/api-admin-users.md#первый-администратор).
+Затем [запустите интерфейс](#frontend).
 
 ## Разработка
 
@@ -38,7 +40,7 @@ docker compose exec backend python manage.py createsuperuser
 поэтому в `.env` задайте `POSTGRES_HOST=localhost` (значение `db` годится только внутри Compose).
 
 ```bash
-docker compose up -d db
+docker compose up -d --wait db
 cd backend
 uv sync
 uv run python manage.py migrate
@@ -67,13 +69,15 @@ npm ci
 npm run dev
 ```
 
-- [Главная](http://localhost:5173/) и [каталог](http://localhost:5173/#catalog) используют
-  статические данные из `src/data/`. Вход и регистрация в интерфейсе пока отключены.
-- [Кабинет менеджера](http://localhost:5173/manager/resources) работает с API ресурсов
-  и расписания. Нужна активная сессия пользователя с ролью `MANAGER`.
-  Для локальной проверки можно войти в Django admin под тестовым сотрудником
-  с `is_staff=True` и ролью `MANAGER`. Сам по себе статус суперпользователя эту роль не даёт.
-  Используйте один хост для обоих портов, например `localhost`.
+- [Регистрация](http://localhost:5173/#register) создаёт клиента и открывает сессию.
+  На [странице входа](http://localhost:5173/#login) укажите логин и пароль.
+- В [каталоге](http://localhost:5173/#catalog) гости видят категории. После входа можно
+  искать ресурсы по названию и виду, выбирать период по московскому времени и число гостей.
+  [Мои брони](http://localhost:5173/#my-bookings) показывает историю и позволяет отменять брони.
+- Для [кабинета поставщика](http://localhost:5173/manager/resources) администратор назначает
+  пользователю роль `MANAGER`. Затем менеджер входит через обычную форму. В кабинете доступны
+  ресурсы, расписания, блокировки, календарь и входящие брони. Для создания ресурса нужна
+  активная категория. Новые ресурсы попадают в каталог после одобрения администратором.
 - Vite проксирует `/api/` на `http://127.0.0.1:8000`. Для другого адреса задайте
   `VITE_API_PROXY_TARGET` в окружении Vite или в `frontend/.env.local`.
   В production запросы проксирует Nginx на `backend:8000`.
@@ -93,6 +97,18 @@ npm test
 npm run build
 ```
 
+### Проверка интеграции
+
+После установки зависимостей обеих частей запустите из `backend/` команду
+`uv run pytest -q apps integration`. Нужны PostgreSQL и Node.js 24.
+Для отдельного прогона связки используйте `uv run pytest -qs integration`.
+
+Тест поднимает временный Django и Vite на loopback и использует тестовую БД.
+Клиенты TypeScript работают с настоящими ответами API через прокси. Сценарий охватывает
+регистрацию, поиск, бронь, вход менеджера, создание ресурса и расписания, календарь,
+отмену, блокировку, отказ в повторной брони и бронирование после снятия блокировки.
+Обычный `uv run pytest` по-прежнему проверяет только Python-приложения.
+
 ## Конфигурация
 
 Настройки читаются из переменных окружения; значения процесса важнее `.env`.
@@ -101,7 +117,7 @@ npm run build
 `POSTGRES_PASSWORD` должен совпадать с тем, с которым создан том PostgreSQL.
 
 ```bash
-cp .env.example .env
+test -f .env || cp .env.example .env
 ```
 
 Переменные: `DJANGO_SECRET_KEY`, `DEBUG`, `DJANGO_ALLOWED_HOSTS`, `POSTGRES_DB`, `POSTGRES_USER`,

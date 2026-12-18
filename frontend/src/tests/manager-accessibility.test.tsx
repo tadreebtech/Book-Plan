@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import type { ManagerResource } from '../features/manager/resourceTypes'
-import { managerSession, response } from './apiFixtures'
+import { categoryOptions, managerSession, response } from './apiFixtures'
 
 const table: ManagerResource = {
   id: 5,
@@ -41,6 +41,7 @@ describe('Доступ к ресурсам и работа с клавиатур
     vi.stubGlobal('fetch', fetchMock)
     fetchMock.mockImplementation(async (input, options) => {
       const path = new URL(String(input), location.origin).pathname
+      if (path === '/api/v1/manager/categories/') return categoryOptions()
       if (path === '/api/v1/auth/session/') return response(managerSession)
       if (path === resources)
         return response({ count: 1, page: 1, page_size: 100, results: [table] })
@@ -125,7 +126,7 @@ describe('Доступ к ресурсам и работа с клавиатур
     expect(
       screen.getAllByRole('alert').some((alert) => alert.textContent?.includes('Укажите название')),
     ).toBe(true)
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false)
   })
 
   it('позволяет закрыть понедельник с клавиатуры и объявляет об успешном сохранении', async () => {

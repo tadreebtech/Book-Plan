@@ -24,6 +24,7 @@ from apps.bookings.apis import (
 )
 from apps.bookings.calendar_api import ManagerCalendarApi
 from apps.bookings.manager_apis import (
+    ManagerCategoryListApi,
     ManagerResourceCreateApi,
     ManagerResourceDeleteApi,
     ManagerResourceDetailApi,
@@ -41,6 +42,7 @@ router = SimpleRouter()
 router.register("bookings", BookingViewSet, basename="booking")
 
 urlpatterns = [
+    path("manager/categories/", ManagerCategoryListApi.as_view(), name="manager-category-list"),
     path("manager/calendar/", ManagerCalendarApi.as_view(), name="manager-calendar"),
     path(
         "admin/references/",

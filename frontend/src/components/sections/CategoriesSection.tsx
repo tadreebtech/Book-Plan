@@ -9,12 +9,12 @@ export default function CategoriesSection() {
       <div className="container">
         <SectionHeader
           eyebrow="Категории"
-          title={<Lines lines={['Один каталог —', 'разные задачи']} />}
-          lead="Выберите помещение, специалиста или заведение. Оборудование в аренду ищите в разделе услуг."
+          title={<Lines lines={['Аудитории, столики', 'и номера']} />}
+          lead="Выберите место для занятия, ужина или поездки."
         />
 
         <div className="categories">
-          <article className="category-main">
+          <a className="category-main" href="#catalog?category=UNIVERSITY_ROOM">
             <p className="label">{FEATURED_CATEGORY.label}</p>
             <h3>
               <Lines lines={FEATURED_CATEGORY.title} />
@@ -22,15 +22,15 @@ export default function CategoriesSection() {
             <p>
               <Lines lines={FEATURED_CATEGORY.text} />
             </p>
-          </article>
+          </a>
 
           <div className="categories__side">
             {CATEGORIES.map((category) => (
-              <article className="category" key={category.id}>
+              <a className="category" key={category.id} href={'#catalog?category=' + category.id}>
                 <p className="label">{category.label}</p>
                 <h3>{category.title}</h3>
                 <p>{category.text}</p>
-              </article>
+              </a>
             ))}
           </div>
         </div>

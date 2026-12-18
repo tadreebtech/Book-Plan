@@ -7,9 +7,9 @@
 .incoming-list li {
   display: grid;
   gap: 16px;
-  padding: 20px;
+  padding: var(--panel-padding);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--card-radius);
   background: var(--surface);
 }
 
@@ -17,12 +17,6 @@
   grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)) auto;
   align-items: end;
   margin-bottom: 24px;
-}
-
-.incoming-filters :is(input, select) {
-  min-width: 0;
-  max-width: 100%;
-  text-overflow: ellipsis;
 }
 
 .incoming-list {
@@ -41,34 +35,6 @@
   font-size: 21px;
 }
 
-.incoming-status {
-  justify-self: start;
-  border-radius: 20px;
-  padding: 5px 10px;
-  font-size: 13px;
-  font-weight: 500;
-  background: var(--sent-bg);
-}
-
-.incoming-status[data-status='CONFIRMED'] {
-  background: var(--green-soft);
-  color: var(--green-dark);
-}
-
-.incoming-status[data-status='CANCELLED'] {
-  background: #fff1ec;
-  color: #823b29;
-}
-
-.manager-button.booking-cancel {
-  background: #a24333;
-  border-color: #a24333;
-}
-
-.manager-button.booking-cancel:hover:not(:disabled) {
-  background: #823b29;
-}
-
 .incoming-pages {
   display: flex;
   justify-content: center;
@@ -84,6 +50,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .incoming-filters button,
   .incoming-list button {
     grid-column: 1 / -1;
   }
@@ -95,10 +62,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     padding: 16px;
-  }
-
-  .incoming-filters :is(input, select) {
-    font-size: 16px;
   }
 
   .incoming-pages .manager-button {

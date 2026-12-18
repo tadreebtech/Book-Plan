@@ -8,7 +8,7 @@
   background: var(--green-soft);
 }
 
-.event h3 {
+.event h2 {
   margin-top: 12px;
   font-family: var(--serif);
   font-size: clamp(22px, 2.2vw, 28px);
@@ -31,7 +31,7 @@
   background: var(--surface);
 }
 
-.plan h4 {
+.plan h3 {
   margin-top: 8px;
   font-size: 16px;
   font-weight: 600;

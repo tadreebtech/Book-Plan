@@ -5,8 +5,8 @@
 .calendar-panel {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 24px;
+  border-radius: var(--card-radius);
+  padding: var(--panel-padding);
 }
 
 .calendar-info,
@@ -54,7 +54,7 @@
 }
 
 .calendar-block {
-  --event-color: #a24333;
+  --event-color: var(--danger);
 }
 
 .manager-calendar .fc {
@@ -161,9 +161,9 @@
 }
 
 .calendar-warning {
-  background: #fff5d9;
-  color: #745021;
-  border-radius: 8px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  border-radius: var(--control-radius);
   padding: 16px;
   margin-bottom: 20px;
 }

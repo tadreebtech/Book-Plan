@@ -23,7 +23,7 @@ export default function ManagerPage({ pathname }: { pathname: string }) {
       </Suspense>
     )
   }
-  if (pathname === '/manager/resources') return <ResourceListPage />
+  if (pathname === '/manager' || pathname === '/manager/resources') return <ResourceListPage />
   if (pathname === '/manager/resources/new') return <ResourceFormPage resourceId={null} />
 
   const match = pathname.match(/^\/manager\/resources\/([1-9]\d*)\/(edit|schedule|blocks)$/)

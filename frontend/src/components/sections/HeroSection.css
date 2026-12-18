@@ -5,7 +5,7 @@
 
 .hero__inner {
   display: grid;
-  grid-template-columns: 1.02fr 0.98fr;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
   gap: 56px;
   align-items: center;
 }
@@ -25,22 +25,10 @@
   margin-top: 30px;
 }
 
-.hero__note {
-  margin-top: 18px;
-  font-size: 11.5px;
-  color: var(--muted);
-}
-
 .hero__panel {
   background: var(--green-soft);
   border-radius: 18px;
   padding: 14px;
-}
-
-.panel-note {
-  padding: 12px 4px 2px;
-  font-size: 11px;
-  color: #586a5b;
 }
 
 @media (max-width: 1024px) {
@@ -73,7 +61,7 @@
   }
 
   .hero__actions .btn {
-    flex: 1 0 auto;
+    flex: 1 1 auto;
     padding-inline: 12px;
   }
 
@@ -94,9 +82,5 @@
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--green);
-  }
-
-  .hero__panel .bcard__sub {
-    display: none;
   }
 }

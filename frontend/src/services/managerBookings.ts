@@ -1,4 +1,4 @@
-import { ApiError, apiRequest } from './api'
+import { ApiError, apiRequest, readPage } from './api'
 import type { ApiPage } from './api'
 
 export interface IncomingBooking {
@@ -41,18 +41,7 @@ export async function incomingBookings(filters: BookingFilters, page: number, si
     if (value) params.set(field, value)
   }
   const data = await apiRequest<ApiPage<IncomingBooking>>(`${path}?${params}`, { signal })
-  if (
-    !Array.isArray(data?.results) ||
-    !data.results.every(validBooking) ||
-    data.page !== page ||
-    !Number.isSafeInteger(data.page_size) ||
-    data.page_size < 1 ||
-    !Number.isSafeInteger(data.count) ||
-    data.count < data.results.length
-  ) {
-    throw new ApiError(200, 'INVALID_RESPONSE')
-  }
-  return data
+  return readPage(data, page, validBooking)
 }
 
 export async function incomingBooking(id: number, signal: AbortSignal) {

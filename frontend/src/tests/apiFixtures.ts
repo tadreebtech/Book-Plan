@@ -10,3 +10,15 @@ export function response(body: unknown, status = 200): Response {
     headers: { 'Content-Type': 'application/json' },
   })
 }
+
+export function categoryOptions() {
+  return response({
+    count: 2,
+    page: 1,
+    page_size: 100,
+    results: [
+      { id: 1, name: 'Аудитории' },
+      { id: 2, name: 'Кафе' },
+    ],
+  })
+}

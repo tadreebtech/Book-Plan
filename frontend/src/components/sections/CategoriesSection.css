@@ -64,6 +64,11 @@
   color: var(--muted);
 }
 
+.categories a:is(:hover, :focus-visible) h3 {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 @media (max-width: 1024px) {
   .categories {
     grid-template-columns: 1fr;

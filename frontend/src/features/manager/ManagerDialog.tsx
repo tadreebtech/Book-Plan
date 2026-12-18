@@ -15,8 +15,12 @@ export default function ManagerDialog({ title, busy, close, children }: DialogPr
     const element = dialog.current!
     const opener = document.activeElement
     element.showModal()
-    // В форме начинаем с выбора ресурса, при подтверждении — с безопасного действия.
-    element.querySelector<HTMLElement>('select:not([disabled]), button:not([disabled])')?.focus()
+    // В форме начинаем с первого поля, при подтверждении — с безопасного действия.
+    element
+      .querySelector<HTMLElement>(
+        'input:not([disabled]), select:not([disabled]), button:not([disabled])',
+      )
+      ?.focus()
     return () => {
       element.close()
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus()

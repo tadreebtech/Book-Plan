@@ -2,6 +2,29 @@
 
 Методы доступны активному пользователю с ролью `ADMIN`.
 
+## Первый администратор
+
+Права суперпользователя Django и роль `ADMIN` задаются отдельно. Обычная команда
+`createsuperuser` оставляет роль `CLIENT`. Чтобы создать первый аккаунт с обоими
+правами в пустой базе, после применения миграций откройте оболочку Django.
+
+```bash
+docker compose exec backend python manage.py shell
+```
+
+Выполните в оболочке и введите пароль по запросу.
+
+```python
+from getpass import getpass
+from apps.accounts.models import Role, User
+
+User.objects.create_superuser(username="admin", password=getpass(), role=Role.ADMIN)
+```
+
+Зарегистрируйте будущего менеджера отдельно и назначьте ему роль `MANAGER`
+в Django Admin или [через API](#смена-роли). Для публикации первого ресурса
+создайте [категорию](api-admin-categories.md) и [одобрите объявление](api-admin-listing-moderation.md).
+
 ## Список
 
 `GET /admin/users/`

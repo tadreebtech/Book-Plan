@@ -3,8 +3,9 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
+import { response } from './apiFixtures'
 import FAQSection from '../components/sections/FAQSection'
 import { FAQS } from '../data/faqs'
 
@@ -22,6 +23,7 @@ describe('FAQ: TG-142 / TG-143', () => {
   afterEach(async () => {
     await act(async () => root.unmount())
     container.remove()
+    vi.unstubAllGlobals()
   })
 
   it.each(FAQS)('opens and closes the answer to "$question"', async (item) => {
@@ -61,6 +63,7 @@ describe('FAQ: TG-142 / TG-143', () => {
   })
 
   it('places the complete FAQ after the final CTA and before the footer', async () => {
+    vi.stubGlobal('fetch', async () => response({ user: null }))
     await act(async () => root.render(<App />))
     const faq = container.querySelector('#faq')!
     const cta = container.querySelector('.section--cta')!

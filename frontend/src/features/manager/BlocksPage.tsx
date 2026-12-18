@@ -304,7 +304,7 @@ export default function BlocksPage({ resourceId }: { resourceId: number }): Reac
                         <span>Удалить?</span>
                         <button
                           type="button"
-                          className="manager-button"
+                          className="manager-button manager-button--danger"
                           disabled={busy}
                           onClick={() => void remove(block)}
                         >

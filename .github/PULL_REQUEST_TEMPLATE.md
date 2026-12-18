@@ -1,9 +1,3 @@
-## Related Taiga Task
-
-Task: #44 – Frontend project and repository setup
-
-Taiga link: [(http://37.233.80.237:9000/project/bookplan)]
-
 ## Description
 
 <!-- Briefly describe the changes introduced by this PR. -->

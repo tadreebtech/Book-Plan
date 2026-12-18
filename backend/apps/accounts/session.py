@@ -7,6 +7,12 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.accounts.models import User
+
+
+def session_data(user: User) -> dict:
+    return {"user": {"id": user.pk, "username": user.username, "role": user.role}}
+
 
 @method_decorator(never_cache, name="dispatch")
 @method_decorator(ensure_csrf_cookie, name="dispatch")
@@ -20,4 +26,4 @@ class SessionApi(APIView):
         user = request.user
         if not user.is_authenticated:
             return Response({"user": None})
-        return Response({"user": {"id": user.pk, "username": user.username, "role": user.role}})
+        return Response(session_data(user))

@@ -11,6 +11,11 @@
 | `PATCH /api/v1/manager/resources/{id}/` | `200`, обновлённый ресурс |
 | `DELETE /api/v1/manager/resources/{id}/` | `204`, ресурс деактивирован |
 
+Для выбора категории доступен `GET /api/v1/manager/categories/` со стандартной
+[пагинацией](README.md#пагинация). Элемент содержит `id` и `name`. Возвращаются только
+активные категории, отсортированные по названию и ID. Управление справочником остаётся
+в [административном API](api-admin-categories.md).
+
 ## Создание и редактирование
 
 ```json
@@ -27,11 +32,11 @@
 
 - `kind` принимает `UNIVERSITY_ROOM`, `RESTAURANT_TABLE` или `HOTEL_ROOM`.
 - `name` содержит от 1 до 255 символов после удаления пробелов по краям.
-- `category` содержит идентификатор существующей категории.
+- `category` содержит идентификатор активной категории.
 - `price` — неотрицательное десятичное число, до 10 цифр до точки и до 2 после.
 - `capacity` — целое число от 1.
 
-Ответ содержит эти поля, а также `id`, `manager`, `is_active`, `status`, `moderation_status`,
+Ответ содержит эти поля, а также `id`, `category_name`, `manager`, `is_active`, `status`, `moderation_status`,
 `rejection_reason`, `created_at` и `updated_at`. При создании `manager` берётся из
 аутентифицированного пользователя, `moderation_status` получает значение `PENDING`.
 У старых ресурсов `category` и `price` могут быть `null`.

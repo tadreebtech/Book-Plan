@@ -9,8 +9,8 @@ export default function ProvidersSection() {
       <div className="container">
         <SectionHeader
           eyebrow="Поставщикам"
-          title={<Lines lines={['Предлагайте ресурсы.', 'Управляйте запросами.']} />}
-          lead="Размещайте предложения, отмечайте доступные даты и отвечайте на запросы клиентов."
+          title={<Lines lines={['Предлагайте ресурсы.', 'Управляйте бронями.']} />}
+          lead="В кабинете поставщика собраны ваши ресурсы, расписания и контакты клиентов."
         />
 
         <div className="providers">

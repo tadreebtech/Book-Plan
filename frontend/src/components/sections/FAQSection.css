@@ -44,7 +44,7 @@
 
 .faq {
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--card-radius);
   background: var(--surface);
   overflow: hidden;
 }
@@ -74,7 +74,7 @@
 
 .faq__trigger:focus-visible {
   outline-offset: -3px;
-  border-radius: 12px;
+  border-radius: var(--card-radius);
 }
 
 .faq__trigger:hover {

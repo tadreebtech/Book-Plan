@@ -8,15 +8,25 @@
   --surface: #ffffff;
 
   --ink: #1e2320;
-  --muted: #6a716b;
+  --muted: #59655d;
 
   --border: #e2e4dc;
   --border-strong: #d3d8ce;
 
-  --wait-bg: #f7f8f3;
-  --wait-text: #8a6a2f;
-  --sent-bg: #eeeeea;
-  --sent-text: #6b6f68;
+  --neutral-soft: #eeeeea;
+  --danger: #a24333;
+  --danger-dark: #823b29;
+  --danger-soft: #fff1ec;
+  --warning: #745021;
+  --warning-soft: #fff5d9;
+  --field-border: #839087;
+
+  --control-height: 46px;
+  --control-radius: 8px;
+  --card-radius: 12px;
+  --panel-padding: clamp(16px, 3vw, 24px);
+  --grid-gap: clamp(16px, 2vw, 20px);
+  --page-gutter: clamp(20px, 4vw, 40px);
 
   --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --serif: 'Playfair Display', 'Times New Roman', Georgia, serif;

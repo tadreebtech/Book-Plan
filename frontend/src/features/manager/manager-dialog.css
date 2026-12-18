@@ -10,7 +10,7 @@ html:has(.manager-dialog[open]) {
   overflow: auto;
   padding: clamp(18px, 5vw, 32px);
   border: none;
-  border-radius: 16px;
+  border-radius: var(--card-radius);
   color: var(--ink);
   background: var(--surface);
   box-shadow: 0 24px 60px #10241c26;
@@ -22,7 +22,7 @@ html:has(.manager-dialog[open]) {
 
 .manager-dialog h2 {
   margin: 8px 0 22px;
-  font-size: 28px;
+  font-size: clamp(24px, 5vw, 28px);
 }
 
 .manager-dialog fieldset,
@@ -51,6 +51,7 @@ html:has(.manager-dialog[open]) {
 }
 
 .manager-dialog .manager-actions {
+  margin-top: 20px;
   justify-content: flex-end;
 }
 
@@ -62,9 +63,5 @@ html:has(.manager-dialog[open]) {
 
   .manager-dialog dd + dt {
     margin-top: 10px;
-  }
-
-  .manager-dialog .manager-actions {
-    flex-direction: column-reverse;
   }
 }

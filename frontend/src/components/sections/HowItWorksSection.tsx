@@ -9,8 +9,8 @@ export default function HowItWorksSection() {
       <div className="container">
         <SectionHeader
           eyebrow="Как забронировать"
-          title={<Lines lines={['От поиска —', 'к ответу поставщика']} />}
-          lead="Для отдельного бронирования не нужно создавать мероприятие."
+          title={<Lines lines={['От поиска —', 'к подтверждению']} />}
+          lead="Войдите в аккаунт, чтобы найти ресурс и забронировать его."
         />
 
         <ol className="steps">

@@ -1,5 +1,5 @@
 import type { ManagerResource, ResourceInput } from '../features/manager/resourceTypes'
-import { apiAllPages, apiRequest } from './api'
+import { ApiError, apiAllPages, apiRequest } from './api'
 
 /** Функция, получающая только ресурсы текущего менеджера без параметра чужого владельца */
 export async function managerResources(signal?: AbortSignal): Promise<ManagerResource[]> {
@@ -39,4 +39,16 @@ export async function updateManagerResource(
     body: JSON.stringify(changes),
     signal,
   })
+}
+
+export interface CategoryOption {
+  id: number
+  name: string
+}
+
+export async function managerCategories(signal?: AbortSignal) {
+  const options = await apiAllPages<CategoryOption>('/manager/categories/', signal)
+  if (options.some((item) => typeof item.name !== 'string' || !item.name.trim()))
+    throw new ApiError(200, 'INVALID_RESPONSE')
+  return options
 }
