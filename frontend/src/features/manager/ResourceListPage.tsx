@@ -281,6 +281,13 @@ export default function ResourceListPage(): ReactElement {
                       >
                         Редактировать
                       </a>
+                      <a
+                        className="manager-button manager-button--secondary"
+                        href={`/manager/resources/${resource.id}/schedule`}
+                        aria-label={`Часы работы «${resource.name}»`}
+                      >
+                        Часы работы
+                      </a>
                       <button
                         className="resource-hide"
                         type="button"

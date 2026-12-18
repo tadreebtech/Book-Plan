@@ -61,6 +61,7 @@ curl -u client:password http://localhost:8000/api/v1/listings/
 ## Методы
 
 
+- [Часы работы ресурса](ui-manager-schedule.md)
 - [Кабинет поставщика: мои ресурсы](ui-manager-resource-list.md): `/manager/resources`
 
 - [Брони клиента](api-bookings.md): `/bookings/`, `/bookings/{id}/`, `/bookings/{id}/cancel/`

@@ -1,14 +1,32 @@
 import type { ScheduleRule } from '../features/manager/schedule'
-import { apiRequest } from './api'
+import { ApiError, apiRequest } from './api'
 
 interface ScheduleResponse {
   rules: ScheduleRule[]
 }
 
+/** Функция, отличающая пустое расписание от некорректного ответа API */
+function readRules(data: ScheduleResponse): ScheduleRule[] {
+  const time = /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?$/
+  if (
+    !Array.isArray(data.rules) ||
+    !data.rules.every(
+      (rule) =>
+        Number.isInteger(rule?.weekday) &&
+        rule.weekday >= 0 &&
+        rule.weekday < 7 &&
+        time.test(rule.start_time) &&
+        time.test(rule.end_time),
+    )
+  )
+    throw new ApiError(200, 'INVALID_RESPONSE')
+  return data.rules
+}
+
 /** Функция, получающая еженедельное расписание собственного ресурса (TG-163) */
 export async function resourceSchedule(id: number, signal?: AbortSignal): Promise<ScheduleRule[]> {
   const data = await apiRequest<ScheduleResponse>(`/manager/resources/${id}/schedule/`, { signal })
-  return Array.isArray(data.rules) ? data.rules : []
+  return readRules(data)
 }
 
 /** Функция, полностью заменяющая расписание ресурса; пустой список удаляет все правила */
@@ -22,5 +40,5 @@ export async function saveResourceSchedule(
     body: JSON.stringify({ rules }),
     signal,
   })
-  return Array.isArray(data.rules) ? data.rules : []
+  return readRules(data)
 }

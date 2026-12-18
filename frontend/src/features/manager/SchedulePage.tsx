@@ -21,7 +21,7 @@ import './schedule.css'
 
 /** Функция, читающая ID ресурса из адреса /manager/resources/{id}/schedule */
 function resourceIdFromPath(): number {
-  const match = window.location.pathname.match(/^\/manager\/resources\/([1-9]\d*)\/schedule\/?$/)
+  const match = window.location.pathname.match(/^\/manager\/resources\/([1-9]\d*)\/schedule\/*$/)
   return match ? Number(match[1]) : NaN
 }
 
@@ -201,7 +201,7 @@ export default function SchedulePage(): ReactElement {
             ← Мои ресурсы
           </a>
           <h1>Часы работы</h1>
-          <p>«{resource.name}». Клиенты смогут бронировать ресурс только в эти часы.</p>
+          <p>«{resource.name}». Задайте интервалы, чтобы ограничить время бронирования.</p>
         </div>
       </div>
 
@@ -223,11 +223,11 @@ export default function SchedulePage(): ReactElement {
         <p className="schedule__summary manager-muted">
           {openDays
             ? `Рабочих дней: ${openDays} из 7.`
-            : 'Все дни отмечены как выходные: бронирование будет недоступно.'}{' '}
-          Время указывается по часовому поясу сервиса.
+            : 'Без рабочих интервалов расписание не ограничивает бронирование. Ресурс можно бронировать круглосуточно с учётом блокировок.'}{' '}
+          Время московское.
         </p>
 
-        <ul className="schedule__days">
+        <ul className="schedule__days" inert={isSaving}>
           {week.map((day, weekday) => {
             const dayErrors = showErrors ? errors[weekday] : undefined
             const dayName = WEEKDAYS[weekday]
@@ -245,7 +245,11 @@ export default function SchedulePage(): ReactElement {
                     />
                     <span className="schedule-day__name">{dayName}</span>
                   </label>
-                  {!day.open && <span className="schedule-day__off">Выходной</span>}
+                  {!day.open && (
+                    <span className="schedule-day__off">
+                      {openDays ? 'Выходной' : 'Без ограничений'}
+                    </span>
+                  )}
                   {day.open && (
                     <button
                       type="button"
@@ -268,6 +272,7 @@ export default function SchedulePage(): ReactElement {
                           <div className="schedule-range__fields">
                             <input
                               type="time"
+                              step="any"
                               value={range.start}
                               aria-label={`${dayName}: начало, интервал ${index + 1}`}
                               aria-invalid={Boolean(error)}
@@ -279,6 +284,7 @@ export default function SchedulePage(): ReactElement {
                             <span aria-hidden="true">–</span>
                             <input
                               type="time"
+                              step="any"
                               value={range.end}
                               aria-label={`${dayName}: окончание, интервал ${index + 1}`}
                               aria-invalid={Boolean(error)}

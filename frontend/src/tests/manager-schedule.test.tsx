@@ -99,7 +99,7 @@ describe('Часы работы ресурса: страница (TG-165)', () =
     fetchMock = vi.fn<typeof fetch>()
     fetchMock.mockImplementation(async (input: RequestInfo | URL, options?: RequestInit) => {
       const url = new URL(String(input), 'http://localhost')
-      if (url.pathname === '/api/v1/provider/listings/') {
+      if (url.pathname === '/api/v1/manager/resources/') {
         return response({ count: 0, page: 1, page_size: 1, results: [] })
       }
       if (url.pathname === '/api/v1/manager/resources/5/') return response(RESOURCE)
@@ -161,6 +161,23 @@ describe('Часы работы ресурса: страница (TG-165)', () =
     )
   }
 
+  it('сохраняет секунды в существующих интервалах', () => {
+    const rules = [{ ...MONDAY, start_time: '09:00:15' }]
+    expect(rulesFromWeek(weekFromRules(rules))).toEqual(rules)
+  })
+
+  it('не позволяет перезаписать расписание при неверном ответе', async () => {
+    const normalFetch = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((input, options) =>
+      String(input).endsWith('/schedule/')
+        ? Promise.resolve(response({}))
+        : normalFetch(input, options),
+    )
+    await renderApp()
+    expect(container.textContent).toContain('Не удалось открыть расписание')
+    expect(container.querySelector('form')).toBeNull()
+  })
+
   it('показывает сохранённое расписание и выходные дни', async () => {
     await renderApp()
 
@@ -212,7 +229,7 @@ describe('Часы работы ресурса: страница (TG-165)', () =
     ) as HTMLInputElement
     await click(monday)
 
-    expect(container.textContent).toContain('Все дни отмечены как выходные')
+    expect(container.textContent).toContain('Ресурс можно бронировать круглосуточно')
     await click(button('Отменить изменения'))
     expect(container.textContent).toContain('Рабочих дней: 1 из 7.')
 
@@ -224,7 +241,7 @@ describe('Часы работы ресурса: страница (TG-165)', () =
   it('показывает понятную ошибку, если ресурс чужой', async () => {
     fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
       const url = new URL(String(input), 'http://localhost')
-      if (url.pathname === '/api/v1/provider/listings/') {
+      if (url.pathname === '/api/v1/manager/resources/') {
         return response({ count: 0, page: 1, page_size: 1, results: [] })
       }
       return response({ code: 'PERMISSION_DENIED' }, 403)

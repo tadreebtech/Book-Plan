@@ -37,7 +37,7 @@ export const DEFAULT_RANGE: TimeRange = { start: '09:00', end: '18:00' }
 
 /** Функция, переводящая время API "09:00:00" в значение поля "09:00" */
 function toInputTime(value: string): string {
-  return value.slice(0, 5)
+  return value.endsWith(':00') && value.length === 8 ? value.slice(0, 5) : value
 }
 
 /** Функция, переводящая значение поля "09:00" во время API "09:00:00" */
