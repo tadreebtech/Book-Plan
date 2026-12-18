@@ -4,28 +4,8 @@ import type { Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Mock } from 'vitest'
 import App from '../App'
-import { managerSession, response } from './apiFixtures'
+import { managerSession, resource, response } from './apiFixtures'
 import type { ManagerResource } from '../features/manager/resourceTypes'
-
-/** Функция, создающая собственный ресурс для пользовательских сценариев */
-function resource(fields: Partial<ManagerResource> = {}): ManagerResource {
-  return {
-    id: 1,
-    name: 'Аудитория 101',
-    kind: 'UNIVERSITY_ROOM',
-    category: 1,
-    price: '1200.50',
-    capacity: 30,
-    manager: 7,
-    is_active: true,
-    status: 'ACTIVE',
-    moderation_status: 'PENDING',
-    rejection_reason: '',
-    created_at: '2026-12-11T10:00:00Z',
-    updated_at: '2026-12-11T10:00:00Z',
-    ...fields,
-  }
-}
 
 /** Функция, собирающая страницу серверного списка */
 function page<T>(items: T[], number = 1): object {
@@ -212,6 +192,15 @@ describe('Мои ресурсы', () => {
 
     expect(container.textContent).toContain('Здесь появятся ваши ресурсы')
     expect(container.textContent).not.toContain('Загружаем ресурсы…')
+  })
+
+  it('показывает ошибку загрузки, если в ответе нет названия ресурса', async () => {
+    fetchMock
+      .mockResolvedValueOnce(response(managerSession))
+      .mockResolvedValueOnce(response(page([{ id: 1 }])))
+    await renderPage()
+    expect(container.textContent).toContain('Не удалось загрузить ресурсы')
+    expect(container.querySelector('article')).toBeNull()
   })
 
   it('повторяет загрузку после ошибки сервера', async () => {

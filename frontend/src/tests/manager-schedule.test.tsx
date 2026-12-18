@@ -4,7 +4,7 @@ import type { Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Mock } from 'vitest'
 import App from '../App'
-import { managerSession, response } from './apiFixtures'
+import { managerSession, resource, response } from './apiFixtures'
 import type { ScheduleRule } from '../features/manager/schedule'
 import {
   copyDayToAll,
@@ -13,21 +13,7 @@ import {
   weekFromRules,
 } from '../features/manager/schedule'
 
-const RESOURCE = {
-  id: 5,
-  name: 'Аудитория 101',
-  kind: 'UNIVERSITY_ROOM',
-  category: 1,
-  price: '1200.50',
-  capacity: 30,
-  manager: 7,
-  is_active: true,
-  status: 'ACTIVE',
-  moderation_status: 'APPROVED',
-  rejection_reason: '',
-  created_at: '2026-12-11T10:00:00Z',
-  updated_at: '2026-12-11T10:00:00Z',
-}
+const RESOURCE = resource({ id: 5, moderation_status: 'APPROVED' })
 
 const MONDAY: ScheduleRule = { weekday: 0, start_time: '09:00:00', end_time: '18:00:00' }
 

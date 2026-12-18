@@ -90,12 +90,11 @@ export default function ResourceFormPage({
 
   useEffect(() => {
     const controller = new AbortController()
-    let isCurrent = true
     const request =
       resourceId === null ? Promise.resolve(null) : managerResource(resourceId, controller.signal)
     Promise.all([request, managerCategories(controller.signal)]).then(
       ([item, options]) => {
-        if (!isCurrent) return
+        if (controller.signal.aborted) return
         setCategories(options)
         const data = item ? resourceFormValues(item) : { ...EMPTY_RESOURCE }
         setResource(item)
@@ -104,13 +103,12 @@ export default function ResourceFormPage({
         setState('ready')
       },
       (error: unknown) => {
-        if (!isCurrent) return
+        if (controller.signal.aborted) return
         setPageError(managerErrorMessage(error))
         setState('error')
       },
     )
     return () => {
-      isCurrent = false
       controller.abort()
       savingRequest.current?.abort()
     }

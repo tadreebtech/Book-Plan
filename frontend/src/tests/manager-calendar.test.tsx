@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DateTime } from 'luxon'
 import CalendarPage from '../features/manager/calendar/CalendarPage'
 import App from '../App'
-import { managerSession, response } from './apiFixtures'
+import { managerSession, resource, response } from './apiFixtures'
 
 const zone = 'Europe/Moscow'
 const day = DateTime.now().setZone(zone).startOf('day')
@@ -30,10 +30,7 @@ const block = {
   start: day.plus({ hours: 12 }).toISO(),
   end: day.plus({ hours: 13 }).toISO(),
 }
-const resources = [
-  { id: 1, name: 'Зал' },
-  { id: 2, name: 'Кафе' },
-]
+const resources = [resource({ id: 1, name: 'Зал' }), resource({ id: 2, name: 'Кафе' })]
 const calendarPath = '/api/v1/manager/calendar/'
 
 describe('Календарь менеджера', () => {

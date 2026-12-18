@@ -4,24 +4,16 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
-import type { ManagerResource } from '../features/manager/resourceTypes'
-import { categoryOptions, managerSession, response } from './apiFixtures'
+import { categoryOptions, managerSession, resource, response } from './apiFixtures'
 
-const table: ManagerResource = {
+const table = resource({
   id: 5,
   name: 'Столик у окна',
   kind: 'RESTAURANT_TABLE',
-  category: 1,
   price: '500.00',
   capacity: 4,
-  manager: managerSession.user.id,
-  is_active: true,
-  status: 'ACTIVE',
   moderation_status: 'APPROVED',
-  rejection_reason: '',
-  created_at: '2026-12-11T10:00:00Z',
-  updated_at: '2026-12-11T10:00:00Z',
-}
+})
 
 const resources = '/api/v1/manager/resources/'
 const schedule = resources + '5/schedule/'

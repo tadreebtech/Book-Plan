@@ -2,12 +2,16 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from apps.bookings.models import Booking, BookingStatus, Resource
+from apps.common.pagination import MAX_DB_ID
 
 
 class BookingCreateSerializer(serializers.Serializer):
     """Класс, проверяющий ресурс, период и число гостей создаваемой брони"""
 
-    resource = serializers.PrimaryKeyRelatedField(queryset=Resource.objects.all())
+    resource = serializers.PrimaryKeyRelatedField(
+        queryset=Resource.objects.all(),
+        pk_field=serializers.IntegerField(min_value=1, max_value=MAX_DB_ID),
+    )
     start_at = serializers.DateTimeField()
     end_at = serializers.DateTimeField()
     guests = serializers.IntegerField(min_value=1)

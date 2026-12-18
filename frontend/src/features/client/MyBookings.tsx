@@ -8,7 +8,7 @@ import { displayTime } from '../manager/calendar/calendarTime'
 import { useQuery } from './useQuery'
 
 export default function MyBookings() {
-  const { result, retry } = useQuery(myBookings)
+  const bookings = useQuery(myBookings)
   const [selected, setSelected] = useState<ClientBooking>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -26,12 +26,12 @@ export default function MyBookings() {
         setError('Не удалось отменить бронь. Повторите попытку.')
         return
       }
-      setNotice('Состояние брони изменилось. Список обновлён.')
+      setNotice('Состояние брони изменилось.')
     } finally {
       setBusy(false)
     }
     setSelected(undefined)
-    retry()
+    bookings.retry()
   }
 
   return (
@@ -41,22 +41,14 @@ export default function MyBookings() {
         <Button href="#catalog">Найти ресурс</Button>
       </div>
       {notice && <p role="status">{notice}</p>}
-      {!result ? (
-        <p role="status">Загружаем бронирования…</p>
-      ) : 'error' in result ? (
-        <div role="alert">
-          Не удалось загрузить бронирования. <Button onClick={retry}>Повторить</Button>
-        </div>
-      ) : (
-        <BookingsCard
-          variant="wide"
-          items={result.data}
-          onCancel={(item) => {
-            setError('')
-            setSelected(item)
-          }}
-        />
-      )}
+      <BookingsCard
+        query={bookings}
+        onCancel={(item) => {
+          setError('')
+          setSelected(item)
+        }}
+      />
+
       {selected && (
         <ManagerDialog
           title={`Отменить бронь №${selected.id}?`}

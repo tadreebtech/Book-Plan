@@ -4,26 +4,12 @@ import type { Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Mock } from 'vitest'
 import App from '../App'
-import { categoryOptions, managerSession, response } from './apiFixtures'
+import { categoryOptions, managerSession, resource, response } from './apiFixtures'
 import ManagerAccess from '../features/manager/ManagerAccess'
 import ResourceFormPage from '../features/manager/ResourceFormPage'
 import type { ManagerResource } from '../features/manager/resourceTypes'
 
-const existing: ManagerResource = {
-  id: 12,
-  name: 'Аудитория 101',
-  kind: 'UNIVERSITY_ROOM',
-  category: 1,
-  price: '1200.50',
-  capacity: 30,
-  manager: 7,
-  is_active: true,
-  status: 'ACTIVE',
-  moderation_status: 'PENDING',
-  rejection_reason: '',
-  created_at: '2026-12-11T10:00:00Z',
-  updated_at: '2026-12-11T10:00:00Z',
-}
+const existing = resource({ id: 12 })
 
 describe('Форма ресурса', () => {
   let container: HTMLDivElement
@@ -196,6 +182,17 @@ describe('Форма ресурса', () => {
     expect(url).toBe('/api/v1/manager/resources/12/')
     expect(JSON.parse(String(options?.body))).toEqual({ name: 'Другое название' })
     expect(saved).toHaveBeenCalledExactlyOnceWith('updated')
+  })
+
+  it('не подтверждает сохранение, если сервер вернул другой ресурс', async () => {
+    serve()
+    await renderForm(existing.id)
+    await change('name', 'Новый зал')
+    fetchMock.mockResolvedValueOnce(response(resource({ id: 99 })))
+    await submit()
+    expect(saved).not.toHaveBeenCalled()
+    expect(container.querySelector('[role="alert"]')).not.toBeNull()
+    expect(container.querySelector<HTMLInputElement>('#resource-name')?.value).toBe('Новый зал')
   })
 
   it('сохраняет пустые старые поля при изменении названия', async () => {

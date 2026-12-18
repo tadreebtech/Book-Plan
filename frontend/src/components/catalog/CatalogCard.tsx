@@ -1,10 +1,3 @@
-/**
- * CatalogCard — one category tile on the catalog page.
- *
- * Layout (design 01.1): image on top, title + description, full-width CTA.
- * Colors come from the shared design tokens (see src/styles/tokens.css).
- */
-
 import type { CatalogCategory } from '../../types'
 import Button from '../ui/Button'
 import './CatalogCard.css'

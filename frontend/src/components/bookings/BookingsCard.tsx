@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { QueryResult } from '../../features/client/useQuery'
 import type { ClientBooking } from '../../services/clientBookings'
 import { displayTime } from '../../features/manager/calendar/calendarTime'
 import StatusPill from '../ui/StatusPill'
@@ -6,16 +7,25 @@ import Button from '../ui/Button'
 import './BookingsCard.css'
 
 interface BookingsCardProps {
-  variant?: 'default' | 'wide'
-  items: ClientBooking[]
+  query: QueryResult<ClientBooking[]>
   onCancel?: (booking: ClientBooking) => void
 }
 
-export default function BookingsCard({ variant, items, onCancel }: BookingsCardProps) {
+export default function BookingsCard({ query, onCancel }: BookingsCardProps) {
   const [confirmedOnly, setConfirmedOnly] = useState(false)
+  const { result, retry } = query
+  if (!result) return <p role="status">Загружаем бронирования…</p>
+  if ('error' in result)
+    return (
+      <div role="alert">
+        Не удалось загрузить бронирования. <Button onClick={retry}>Повторить</Button>
+      </div>
+    )
+
+  const items = result.data
   const visible = confirmedOnly ? items.filter((item) => item.status === 'CONFIRMED') : items
   return (
-    <article className={variant === 'wide' ? 'bcard bcard--wide' : 'bcard'}>
+    <article className={onCancel ? 'bcard bcard--wide' : 'bcard'}>
       <div className="bcard__head">
         {!onCancel && (
           <h3 className="bcard__title">

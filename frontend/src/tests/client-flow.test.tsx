@@ -229,6 +229,19 @@ describe('Сценарии клиента и поставщика', () => {
     expect(screen.getByText('Нет подходящих бронирований')).toBeTruthy()
   })
 
+  it('сохраняет фильтр после отмены последней подтверждённой брони', async () => {
+    await render('/#my-bookings')
+    await click('Подтверждённые')
+    await click('Отменить бронь №9')
+    const cancelled = { ...booking, status: 'CANCELLED' }
+    api.mockResolvedValueOnce(response(cancelled)).mockResolvedValueOnce(response([cancelled]))
+    await click('Подтвердить отмену')
+    expect(screen.getByRole('button', { name: 'Подтверждённые', pressed: true })).toBeTruthy()
+    expect(screen.getByText('Нет подходящих бронирований')).toBeTruthy()
+    await click('Все брони')
+    expect(screen.getByText('Отменено')).toBeTruthy()
+  })
+
   it('скрывает список и предлагает вход при истечении сессии', async () => {
     api
       .mockResolvedValueOnce(response({ user: client }))

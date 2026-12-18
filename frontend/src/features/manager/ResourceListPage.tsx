@@ -39,24 +39,20 @@ export default function ResourceListPage(): ReactElement {
 
   useEffect(() => {
     const controller = new AbortController()
-    let isCurrent = true
     managerResources(controller.signal).then(
       (items) => {
-        if (!isCurrent) return
+        if (controller.signal.aborted) return
         setResources(items)
         setState('ready')
       },
       (failure: unknown) => {
-        if (!isCurrent) return
+        if (controller.signal.aborted) return
         setError(managerErrorMessage(failure))
         setIsDenied(isAccessError(failure))
         setState('error')
       },
     )
-    return () => {
-      isCurrent = false
-      controller.abort()
-    }
+    return () => controller.abort()
   }, [attempt])
 
   /** Функция, запрашивающая подтверждение и скрывающая выбранный собственный ресурс */

@@ -4,7 +4,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
-import { managerSession, response } from './apiFixtures'
+import { managerSession, resource, response } from './apiFixtures'
 
 const path = '/api/v1/provider/bookings/'
 const item = {
@@ -38,8 +38,7 @@ describe('Входящие бронирования', () => {
     fetchMock.mockImplementation(async (input, options) => {
       const url = new URL(String(input), 'http://localhost')
       if (url.pathname === '/api/v1/auth/session/') return response(managerSession)
-      if (url.pathname === '/api/v1/manager/resources/')
-        return page([{ id: 4, name: 'Аудитория 101' }])
+      if (url.pathname === '/api/v1/manager/resources/') return page([resource({ id: 4 })])
       if (url.pathname === path) {
         const status = url.searchParams.get('status')
         return page(!status || booking.status === status ? [booking] : [])

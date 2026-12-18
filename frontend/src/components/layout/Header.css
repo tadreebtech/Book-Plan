@@ -30,7 +30,6 @@
   }
 }
 
-/* Current page/section — green, as in the catalog design. */
 .nav a[aria-current],
 .mobile-nav__link[aria-current] {
   color: var(--green);

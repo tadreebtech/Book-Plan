@@ -8,15 +8,8 @@ import Lines from '../ui/Lines'
 import './HeroSection.css'
 
 function Preview() {
-  const { result, retry } = useQuery(myBookings)
-  if (!result) return <p role="status">Загружаем бронирования…</p>
-  if ('error' in result)
-    return (
-      <div role="alert">
-        Не удалось загрузить бронирования. <Button onClick={retry}>Повторить</Button>
-      </div>
-    )
-  return <BookingsCard items={result.data} />
+  const bookings = useQuery(myBookings)
+  return <BookingsCard query={bookings} />
 }
 
 export default function HeroSection({ user }: { user: SessionUser | null }) {

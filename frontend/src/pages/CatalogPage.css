@@ -1,8 +1,3 @@
-/**
- * Catalog page styles — design 01 "Каталог — выбор категории".
- * Palette: #2F6047 / #173A2A / #E6EFE5 / #F7F8F3.
- */
-
 .catalog {
   background: var(--page);
   padding-block: clamp(32px, 5vw, 56px);
@@ -29,8 +24,6 @@
   gap: var(--grid-gap);
   margin-top: 20px;
 }
-
-/* ---- Tablet ---- */
 
 @media (max-width: 1024px) {
   .catalog__grid {

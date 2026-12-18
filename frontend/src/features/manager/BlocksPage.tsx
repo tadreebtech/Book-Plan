@@ -41,27 +41,23 @@ export default function BlocksPage({ resourceId }: { resourceId: number }): Reac
 
   useEffect(() => {
     const controller = new AbortController()
-    let isCurrent = true
     Promise.all([
       managerResource(resourceId, controller.signal),
       resourceBlocks(resourceId, controller.signal),
     ]).then(
       ([item, items]) => {
-        if (!isCurrent) return
+        if (controller.signal.aborted) return
         setResource(item)
         setBlocks(items)
         setState('ready')
       },
       (failure: unknown) => {
-        if (!isCurrent) return
+        if (controller.signal.aborted) return
         setLoadError(managerErrorMessage(failure))
         setState('error')
       },
     )
-    return () => {
-      isCurrent = false
-      controller.abort()
-    }
+    return () => controller.abort()
   }, [resourceId, attempt])
 
   /** Функция, переводящая страницу в состояние ошибки, если пропал доступ */
