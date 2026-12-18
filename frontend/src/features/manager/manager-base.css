@@ -45,6 +45,7 @@
 }
 
 .manager-content {
+  overflow-wrap: anywhere;
   padding-block: 48px 72px;
 }
 
@@ -54,6 +55,14 @@
   justify-content: space-between;
   gap: 24px;
   margin-bottom: 30px;
+}
+
+.manager-heading > div {
+  min-width: 0;
+}
+
+.manager-heading > .manager-button {
+  flex-shrink: 0;
 }
 
 .manager-heading h1 {
@@ -67,6 +76,7 @@
 }
 
 .manager-button {
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -177,6 +187,8 @@
 .manager-field input,
 .manager-field select {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 46px;
   padding: 10px 12px;
   border: 1px solid var(--border-strong);
@@ -185,6 +197,10 @@
   color: var(--ink);
   font: inherit;
   font-weight: 400;
+}
+
+.manager-field select {
+  text-overflow: ellipsis;
 }
 
 .manager-field input:disabled,
@@ -251,8 +267,24 @@
     gap: 20px;
   }
 
+  .manager-field input,
+  .manager-field select {
+    font-size: 16px;
+  }
+
   .manager-actions .manager-button {
     flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 460px) {
+  .manager-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .manager-notice {
+    flex-wrap: wrap;
   }
 }
 

@@ -23,6 +23,7 @@
 
 .bcard__tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 14px;
 }

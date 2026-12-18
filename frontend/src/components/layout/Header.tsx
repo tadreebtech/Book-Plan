@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NAV_LINKS } from '../../data/navigation'
 import Button from '../ui/Button'
 import Logo from '../ui/Logo'
@@ -19,6 +19,36 @@ function AuthActions() {
 
 export default function Header({ isCatalog }: { isCatalog: boolean }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const actions = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!isMenuOpen) return
+    const mobile = window.matchMedia('(max-width: 1080px)')
+    const close = () => setIsMenuOpen(false)
+    function closeOutside(event: Event) {
+      if (event.target instanceof Node && !actions.current?.contains(event.target)) close()
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        close()
+        toggle.current?.focus()
+      }
+    }
+    mobile.addEventListener('change', close)
+    window.addEventListener('hashchange', close)
+    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', closeOutside)
+    document.addEventListener('focusin', closeOutside)
+    return () => {
+      mobile.removeEventListener('change', close)
+      window.removeEventListener('hashchange', close)
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', closeOutside)
+      document.removeEventListener('focusin', closeOutside)
+    }
+  }, [isMenuOpen])
+
   const isActive = (href: string) => isCatalog && href === '#catalog'
 
   return (
@@ -41,10 +71,11 @@ export default function Header({ isCatalog }: { isCatalog: boolean }) {
           ))}
         </nav>
 
-        <div className="header-actions">
+        <div className="header-actions" ref={actions}>
           <AuthActions />
 
           <button
+            ref={toggle}
             type="button"
             className={`menu-toggle ${isMenuOpen ? 'menu-toggle--open' : ''}`}
             aria-expanded={isMenuOpen}
