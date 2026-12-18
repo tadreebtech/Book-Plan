@@ -1,9 +1,9 @@
 import type { ManagerResource, ResourceInput } from '../features/manager/resourceTypes'
 import { apiAllPages, apiRequest } from './api'
 
-/** Функция, проверяющая роль поставщика через защищённый сервером список объявлений */
+/** Функция, проверяющая роль поставщика через список ресурсов, доступный только менеджерам */
 export async function checkManagerAccess(signal?: AbortSignal): Promise<void> {
-  await apiRequest('/provider/listings/?page_size=1', { signal })
+  await apiRequest('/manager/resources/?page_size=1', { signal })
 }
 
 /** Функция, получающая только ресурсы текущего менеджера без параметра чужого владельца */

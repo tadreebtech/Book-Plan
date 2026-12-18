@@ -73,7 +73,7 @@ describe('Мои ресурсы: TG-160', () => {
     fetchMock.mockImplementation(async (input: RequestInfo | URL, options?: RequestInit) => {
       const url = new URL(String(input), 'http://localhost')
       if (options?.method === 'DELETE') return response(null, 204)
-      if (url.pathname === '/api/v1/provider/listings/') return response(page([]))
+      if (url.searchParams.get('page_size') === '1') return response(page([]))
       if (url.pathname === '/api/v1/manager/resources/') {
         return response(page(items, Number(url.searchParams.get('page') ?? 1)))
       }
@@ -114,7 +114,7 @@ describe('Мои ресурсы: TG-160', () => {
     expect(container.textContent).toContain('Доступ только поставщикам')
     expect(container.querySelector('article')).toBeNull()
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(String(fetchMock.mock.calls[0][0])).toContain('/provider/listings/')
+    expect(String(fetchMock.mock.calls[0][0])).toBe('/api/v1/manager/resources/?page_size=1')
   })
 
   it('показывает карточки, ID категорий, цены и рабочие адреса действий', async () => {
@@ -177,9 +177,7 @@ describe('Мои ресурсы: TG-160', () => {
       resolveResources = resolve
     })
     fetchMock.mockImplementation((input: RequestInfo | URL, options?: RequestInit) =>
-      String(input).startsWith('/api/v1/manager/resources/')
-        ? pending
-        : normalFetch(input, options),
+      String(input).includes('page_size=100') ? pending : normalFetch(input, options),
     )
     await renderPage()
     expect(container.textContent).toContain('Загружаем ресурсы…')
@@ -196,7 +194,7 @@ describe('Мои ресурсы: TG-160', () => {
     const normalFetch = fetchMock.getMockImplementation()!
     let isFailed = true
     fetchMock.mockImplementation((input: RequestInfo | URL, options?: RequestInit) =>
-      isFailed && String(input).startsWith('/api/v1/manager/resources/')
+      isFailed && String(input).includes('page_size=100')
         ? Promise.resolve(response({ code: 'INTERNAL_ERROR' }, 500))
         : normalFetch(input, options),
     )
