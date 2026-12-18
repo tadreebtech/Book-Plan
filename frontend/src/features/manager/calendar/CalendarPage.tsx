@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import FullCalendar from '@fullcalendar/react'
-import type { DatesSetArg, EventInput } from '@fullcalendar/core'
+import type { DatesSetArg, EventInput, EventMountArg } from '@fullcalendar/core'
 import ru from '@fullcalendar/core/locales/ru'
 import dayGrid from '@fullcalendar/daygrid'
 import timeGrid from '@fullcalendar/timegrid'
@@ -14,7 +14,7 @@ import { managerErrorMessage } from '../managerError'
 import type { ManagerResource } from '../resourceTypes'
 import CalendarDialog from './CalendarDialog'
 import type { Selection } from './CalendarDialog'
-import { slotStart, zone } from './calendarTime'
+import { displayTime, slotStart, zone } from './calendarTime'
 import './calendar.css'
 
 const plugins = [dayGrid, timeGrid, luxon, interaction]
@@ -30,6 +30,22 @@ function asEvent(item: CalendarEvent): EventInput {
     classNames: [`calendar-${item.type}`, `calendar-${item.status}`],
     extendedProps: { item },
   }
+}
+
+// В компактной сетке остаётся только время. Полное описание доступно и с клавиатуры.
+function labelEvent({ el, event }: EventMountArg) {
+  const item: CalendarEvent = event.extendedProps.item
+  const label = [
+    item.type === 'block' ? 'Блокировка' : item.title,
+    item.status === 'cancelled' ? 'Отменено' : '',
+    item.resource_name,
+    displayTime(item.start),
+    item.type === 'block' ? item.reason : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  el.title = label
+  el.setAttribute('aria-label', label)
 }
 
 function LoadError({ message, retry }: { message: string; retry: () => void }) {
@@ -109,6 +125,7 @@ function CalendarView({ resources }: { resources: ManagerResource[] }) {
   }, [request])
 
   function showPeriod({ startStr, endStr }: DatesSetArg) {
+    setNotice('')
     setPeriod((previous) =>
       previous?.start === startStr && previous.end === endStr
         ? previous
@@ -117,6 +134,7 @@ function CalendarView({ resources }: { resources: ManagerResource[] }) {
   }
 
   function openSlot(date: Date, allDay: boolean) {
+    setNotice('')
     if (resources.length)
       setSelection({ type: 'create', start: slotStart(date, allDay), resourceId })
   }
@@ -133,7 +151,10 @@ function CalendarView({ resources }: { resources: ManagerResource[] }) {
           Ресурс
           <select
             value={resourceId ?? ''}
-            onChange={(event) => setResourceId(Number(event.target.value) || undefined)}
+            onChange={(event) => {
+              setNotice('')
+              setResourceId(Number(event.target.value) || undefined)
+            }}
           >
             <option value="">Все ресурсы</option>
             {resources.map((item) => (
@@ -156,25 +177,10 @@ function CalendarView({ resources }: { resources: ManagerResource[] }) {
           }}
         />
       )}
-      {notice && (
-        <div className="manager-notice" role="status">
-          <span>{notice}</span>
-          <button type="button" onClick={() => setNotice('')}>
-            Закрыть
-          </button>
-        </div>
-      )}
       <div className="calendar-panel">
         <div className="calendar-info">
           <span className="calendar-key calendar-booking">Бронирование</span>
           <span className="calendar-key calendar-block">Блокировка</span>
-          <span role="status">
-            {!current
-              ? 'Загружаем события…'
-              : !current.error && !current.events.length
-                ? 'Нет событий за этот период'
-                : ''}
-          </span>
           {resources.length ? (
             <button
               type="button"
@@ -188,6 +194,22 @@ function CalendarView({ resources }: { resources: ManagerResource[] }) {
               Создать ресурс
             </a>
           )}
+        </div>
+        <div className="calendar-status" role="status">
+          {notice && (
+            <span>
+              {notice}{' '}
+              <button type="button" onClick={() => setNotice('')}>
+                Закрыть
+              </button>
+            </span>
+          )}
+          {!notice &&
+            (!current
+              ? 'Загружаем события…'
+              : !current.error && !current.events.length
+                ? 'Нет событий за этот период'
+                : '')}
         </div>
         {current?.error && <LoadError message={current.error} retry={refresh} />}
         <FullCalendar
@@ -205,6 +227,8 @@ function CalendarView({ resources }: { resources: ManagerResource[] }) {
           allDaySlot={false}
           nowIndicator
           dayMaxEvents={3}
+          eventDidMount={labelEvent}
+          moreLinkText={(count) => `+${count}`}
           eventInteractive
           eventClick={({ event }) => setSelection(event.extendedProps.item)}
           dateClick={({ date, allDay }) => openSlot(date, allDay)}

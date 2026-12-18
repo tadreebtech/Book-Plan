@@ -165,6 +165,26 @@ describe('Календарь менеджера TG-150', () => {
     expect(container.querySelector('.fc-event.calendar-block')).not.toBeNull()
   })
 
+  it('сохраняет полное название в подсказке и диалоге при компактном отображении события', async () => {
+    const name = 'А'.repeat(255)
+    const reason = 'Проверка '.repeat(60).trim()
+    const serve = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((input, options) =>
+      String(input).startsWith(calendarPath)
+        ? Promise.resolve(response([{ ...block, resource_name: name, reason, title: reason }]))
+        : serve(input, options),
+    )
+    await render()
+    const event = container.querySelector<HTMLElement>('.fc-event.calendar-block')!
+    expect(event.title).toContain(name)
+    expect(event.getAttribute('aria-label')).toContain(reason)
+    expect(event.getAttribute('aria-label')).toContain('12:00')
+    await click('.fc-event.calendar-block')
+    const details = container.querySelector('dialog dl')!
+    expect(details.textContent).toContain(name)
+    expect(details.textContent).toContain(reason)
+  })
+
   it('показывает карточку входящей брони и повторяет запрос после сбоя', async () => {
     await render()
     fetchMock.mockResolvedValueOnce(response({}, 500))
