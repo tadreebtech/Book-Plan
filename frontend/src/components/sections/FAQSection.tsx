@@ -3,14 +3,12 @@ import { FAQS } from '../../data/faqs'
 import type { FAQItem } from '../../data/faqs'
 import './FAQSection.css'
 
-export interface FAQSectionProps {
+interface FAQSectionProps {
   items?: FAQItem[]
 }
 
 export default function FAQSection({ items = FAQS }: FAQSectionProps) {
   const [activeId, setActiveId] = useState<string | null>(null)
-
-  const isOpen = (id: string) => activeId === id
 
   const toggle = (id: string) => {
     setActiveId((current) => (current === id ? null : id))
@@ -28,9 +26,9 @@ export default function FAQSection({ items = FAQS }: FAQSectionProps) {
 
           <div className="faqs">
             {items.map((faq) => {
-              const open = isOpen(faq.id)
+              const open = activeId === faq.id
               return (
-                <article key={faq.id} className={`faq faq--${open ? 'open' : 'closed'}`}>
+                <article key={faq.id} className={open ? 'faq faq--open' : 'faq'}>
                   <button
                     type="button"
                     className="faq__trigger"

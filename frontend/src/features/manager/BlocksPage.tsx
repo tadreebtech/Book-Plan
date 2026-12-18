@@ -8,11 +8,11 @@ import {
   resourceBlocks,
   type ResourceBlock,
 } from '../../services/managerAvailability'
-import { calendarEvents } from '../../services/managerCalendar'
+import { hasCalendarConflict } from '../../services/managerCalendar'
 import { managerResource } from '../../services/managerResources'
-import { displayTime, inputTime, zone } from './calendar/calendarTime'
+import { blockPeriod, displayTime, inputTime, zone } from './calendar/calendarTime'
 import { ManagerLoading } from './ManagerAccess'
-import { managerErrorMessage } from './managerError'
+import { blockWarning, managerErrorMessage } from './managerError'
 import type { ManagerResource } from './resourceTypes'
 import './blocks.css'
 
@@ -99,34 +99,20 @@ export default function BlocksPage({ resourceId }: { resourceId: number }): Reac
     setConfirmId(null)
     setNotice('')
     setListError('')
-    const from = DateTime.fromISO(start, { zone })
-    const to = DateTime.fromISO(end, { zone })
-    if (!from.isValid || !to.isValid) {
-      setFormError('Укажите дату и время начала и окончания.')
+    const range = blockPeriod(start, end)
+    if (typeof range === 'string') {
+      setFormError(range)
       return
     }
-    if (to <= from) {
-      setFormError('Окончание должно быть позже начала.')
-      return
-    }
-    if (from.toMillis() < Date.now()) {
-      setFormError('Блокировка не может начинаться в прошлом.')
-      return
-    }
-    const period = { start: from.toUTC().toISO()!, end: to.toUTC().toISO()! }
+    const period = { start: range.start.toUTC().toISO(), end: range.end.toUTC().toISO() }
     setIsSaving(true)
     setFormError('')
     try {
-      // Как в календаре: пересечение разрешено, но менеджер подтверждает его явно.
-      if (!warning) {
-        const events = await calendarEvents(period, resourceId)
-        if (events.some((item) => item.status !== 'cancelled')) {
-          setWarning(
-            'В этом интервале уже есть бронирование или блокировка. Существующие записи сохранятся.',
-          )
-          return
-        }
+      if (!warning && (await hasCalendarConflict(period, resourceId))) {
+        setWarning(blockWarning)
+        return
       }
+
       await createResourceBlock(resourceId, {
         start_at: period.start,
         end_at: period.end,

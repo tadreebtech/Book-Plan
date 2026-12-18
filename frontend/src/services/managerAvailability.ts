@@ -23,7 +23,7 @@ function readRules(data: ScheduleResponse): ScheduleRule[] {
   return data.rules
 }
 
-/** Функция, получающая еженедельное расписание собственного ресурса (TG-163) */
+/** Функция, получающая еженедельное расписание собственного ресурса */
 export async function resourceSchedule(id: number, signal?: AbortSignal): Promise<ScheduleRule[]> {
   const data = await apiRequest<ScheduleResponse>(`/manager/resources/${id}/schedule/`, { signal })
   return readRules(data)
@@ -43,7 +43,7 @@ export async function saveResourceSchedule(
   return readRules(data)
 }
 
-export interface BlockInput {
+interface BlockInput {
   start_at: string
   end_at: string
   reason: string

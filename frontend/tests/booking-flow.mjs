@@ -25,7 +25,6 @@ try {
       const pair = entry.split(';')[0]
       cookies.set(pair.slice(0, pair.indexOf('=')), pair.slice(pair.indexOf('=') + 1))
     }
-    console.log(options.method || 'GET', path.split('?')[0], result.status)
     return result
   }
   const services = async (name) => vite.ssrLoadModule('/src/services/' + name + '.ts')

@@ -1,12 +1,12 @@
-import { ApiError, apiRequest, readPage } from './api'
-import type { ApiPage } from './api'
+import { statuses } from '../features/manager/bookings/statuses'
+import { ApiError, apiRequest, readPage, type ApiPage } from './api'
 
 export interface IncomingBooking {
   id: number
   client: { name: string; email: string }
   resource: { name: string }
   period: { start_at: string; end_at: string }
-  status: 'CONFIRMED' | 'COMPLETED' | 'CANCELLED'
+  status: keyof typeof statuses
   created_at: string
 }
 
@@ -30,7 +30,8 @@ function validBooking(item: IncomingBooking) {
     typeof item.client?.name === 'string' &&
     typeof item.client.email === 'string' &&
     typeof item.resource?.name === 'string' &&
-    ['CONFIRMED', 'CANCELLED', 'COMPLETED'].includes(item.status) &&
+    typeof item.status === 'string' &&
+    Object.hasOwn(statuses, item.status) &&
     Date.parse(item.period?.start_at) < Date.parse(item.period?.end_at)
   )
 }

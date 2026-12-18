@@ -1,19 +1,19 @@
 # Объявления для администратора
 
-Метод доступен роли `ADMIN`. Объявление описывает ресурс: аудиторию, столик или номер.
+Список всех объявлений доступен только `ADMIN`.
 
 ## Список
 
-`GET /admin/listings/`
+`GET /api/v1/admin/listings/`
 
-Параметры необязательны и сочетаются.
+Фильтры необязательны. Их можно сочетать.
 
-- `status`: `ACTIVE` или `ARCHIVED`; без параметра возвращаются оба
-- `moderation_status`: `PENDING`, `APPROVED`, `REJECTED` или `HIDDEN`
-- `category`: `UNIVERSITY_ROOM`, `RESTAURANT_TABLE` или `HOTEL_ROOM`
-- `provider`: `id` менеджера
-- `search`: часть названия без учёта регистра
-- `page`, `page_size`: [пагинация](README.md#пагинация)
+- `status` — `ACTIVE` или `ARCHIVED`, по умолчанию оба статуса
+- `moderation_status` — `PENDING`, `APPROVED`, `REJECTED` или `HIDDEN`
+- `category` — `UNIVERSITY_ROOM`, `RESTAURANT_TABLE` или `HOTEL_ROOM`
+- `provider` — `id` менеджера
+- `search` — часть названия без учёта регистра
+- `page`, `page_size` — [пагинация](README.md#пагинация)
 
 Новые объявления идут первыми.
 
@@ -36,5 +36,6 @@
 }
 ```
 
-`provider` равен `null`, если менеджер не назначен. Решения по объявлению принимаются через
-[модерацию](api-admin-listing-moderation.md).
+`provider=null` означает, что менеджер не назначен. Поле `category` содержит вид ресурса.
+Для публикации проверьте [статус модерации](api-admin-listing-moderation.md)
+и [активность ресурса](api-listing-activation.md).

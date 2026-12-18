@@ -29,12 +29,12 @@ export async function currentUser(signal?: AbortSignal) {
   return readUser(await apiRequest<SessionResponse>('/auth/session/', { signal }))
 }
 
-export interface Credentials {
+interface Credentials {
   username: string
   password: string
 }
 
-export interface Registration extends Credentials {
+interface Registration extends Credentials {
   email: string
   first_name: string
   last_name: string

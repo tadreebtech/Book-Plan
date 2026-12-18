@@ -31,7 +31,7 @@ const RESOURCE = {
 
 const MONDAY: ScheduleRule = { weekday: 0, start_time: '09:00:00', end_time: '18:00:00' }
 
-describe('Часы работы ресурса: правила формы (TG-165)', () => {
+describe('Часы работы ресурса: правила формы', () => {
   it('переводит правила API в форму и обратно без потерь', () => {
     const rules: ScheduleRule[] = [
       { weekday: 2, start_time: '14:00:00', end_time: '20:00:00' },
@@ -74,7 +74,7 @@ describe('Часы работы ресурса: правила формы (TG-16
   })
 })
 
-describe('Часы работы ресурса: страница (TG-165)', () => {
+describe('Часы работы ресурса: страница', () => {
   let container: HTMLDivElement
   let root: Root
   let fetchMock: Mock<typeof fetch>

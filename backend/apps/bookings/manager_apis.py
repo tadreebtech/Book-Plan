@@ -181,8 +181,7 @@ class ProviderListingDetailApi(APIView):
 
     permission_classes = [IsResourceManager]
 
-    class OutputSerializer(ProviderListingListApi.OutputSerializer):
-        """Класс, представляющий ресурс кабинета менеджера"""
+    OutputSerializer = ProviderListingListApi.OutputSerializer
 
     def get(self, request: Request, resource_id: str) -> Response:
         """Метод, возвращающий ресурс после проверки прав на него"""
@@ -205,8 +204,7 @@ class ProviderBookingListApi(APIView):
         resource_id = serializers.IntegerField(min_value=1, max_value=MAX_DB_ID, required=False)
         search = serializers.CharField(allow_blank=True, max_length=255, default="")
 
-    class OutputSerializer(BookingListApi.OutputSerializer):
-        """Класс, представляющий входящую бронь в списке менеджера"""
+    OutputSerializer = BookingListApi.OutputSerializer
 
     def get(self, request: Request) -> Response:
         """Метод, возвращающий страницу броней с ограничением по владельцу на сервере"""
@@ -241,8 +239,7 @@ class ProviderBookingDetailApi(APIView):
 
     permission_classes = [IsResourceManager]
 
-    class OutputSerializer(BookingDetailApi.OutputSerializer):
-        """Класс, представляющий карточку входящей брони менеджеру ресурса"""
+    OutputSerializer = BookingDetailApi.OutputSerializer
 
     def get(self, request: Request, booking_id: str) -> Response:
         """Метод, возвращающий бронь после явной проверки объектных прав"""

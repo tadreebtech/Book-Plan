@@ -28,7 +28,7 @@ const schedule = resources + '5/schedule/'
 const monday = { weekday: 0, start_time: '09:00:00', end_time: '18:00:00' }
 const tuesday = { ...monday, weekday: 1 }
 
-describe('Доступ к ресурсам и работа с клавиатуры TG-152', () => {
+describe('Доступ к ресурсам и работа с клавиатуры', () => {
   let root: ReturnType<typeof createRoot>
   let container: HTMLDivElement
   const fetchMock = vi.fn<typeof fetch>()

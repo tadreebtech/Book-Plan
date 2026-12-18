@@ -9,7 +9,7 @@ import type { CatalogCategory } from '../../types'
 import Button from '../ui/Button'
 import './CatalogCard.css'
 
-export interface CatalogCardProps {
+interface CatalogCardProps {
   category: CatalogCategory
 }
 

@@ -37,7 +37,7 @@ function page<T>(items: T[], number = 1): object {
   }
 }
 
-describe('Мои ресурсы: TG-160', () => {
+describe('Мои ресурсы', () => {
   let container: HTMLDivElement
   let root: Root
   let fetchMock: Mock<typeof fetch>

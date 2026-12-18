@@ -36,7 +36,7 @@ const resources = [
 ]
 const calendarPath = '/api/v1/manager/calendar/'
 
-describe('Календарь менеджера TG-150', () => {
+describe('Календарь менеджера', () => {
   let container: HTMLDivElement
   let root: ReturnType<typeof createRoot>
   const fetchMock = vi.fn<typeof fetch>()
@@ -86,7 +86,7 @@ describe('Календарь менеджера TG-150', () => {
     })
   }
 
-  it('даёт открыть событие без мыши и возвращает фокус после отмены TG-152', async () => {
+  it('даёт открыть событие без мыши и возвращает фокус после отмены', async () => {
     const user = userEvent.setup()
     await render()
     const page = within(container)
@@ -105,7 +105,7 @@ describe('Календарь менеджера TG-150', () => {
     expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'DELETE')).toBe(false)
   })
 
-  it('открывает подписанную форму блокировки без выбора ячейки мышью TG-152', async () => {
+  it('открывает подписанную форму блокировки без выбора ячейки мышью', async () => {
     const user = userEvent.setup()
     await render()
     const page = within(container)

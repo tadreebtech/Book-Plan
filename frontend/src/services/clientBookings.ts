@@ -9,7 +9,7 @@ export interface Listing {
   capacity: number
 }
 
-export interface BookingInput {
+interface BookingInput {
   resource: number
   start_at: string
   end_at: string
@@ -25,7 +25,7 @@ export interface ClientBooking extends BookingInput {
   updated_at: string
 }
 
-export function isResourceKind(value: string | null): value is ResourceKind {
+function isResourceKind(value: string | null): value is ResourceKind {
   return value !== null && Object.hasOwn(RESOURCE_KIND_LABELS, value)
 }
 

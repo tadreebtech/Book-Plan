@@ -1,5 +1,5 @@
 export type ResourceKind = 'UNIVERSITY_ROOM' | 'RESTAURANT_TABLE' | 'HOTEL_ROOM'
-export type ModerationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'HIDDEN'
+type ModerationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'HIDDEN'
 
 export interface ManagerResource {
   id: number

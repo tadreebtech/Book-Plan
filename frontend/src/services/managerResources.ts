@@ -2,22 +2,22 @@ import type { ManagerResource, ResourceInput } from '../features/manager/resourc
 import { ApiError, apiAllPages, apiRequest } from './api'
 
 /** Функция, получающая только ресурсы текущего менеджера без параметра чужого владельца */
-export async function managerResources(signal?: AbortSignal): Promise<ManagerResource[]> {
+export function managerResources(signal?: AbortSignal): Promise<ManagerResource[]> {
   return apiAllPages<ManagerResource>('/manager/resources/', signal)
 }
 
 /** Функция, скрывающая собственный ресурс с сохранением истории бронирований */
-export async function hideManagerResource(id: number): Promise<void> {
+export function hideManagerResource(id: number): Promise<void> {
   return apiRequest<void>(`/manager/resources/${id}/`, { method: 'DELETE' })
 }
 
 /** Функция, получающая карточку собственного ресурса по защищённому адресу */
-export async function managerResource(id: number, signal?: AbortSignal): Promise<ManagerResource> {
+export function managerResource(id: number, signal?: AbortSignal): Promise<ManagerResource> {
   return apiRequest<ManagerResource>(`/manager/resources/${id}/`, { signal })
 }
 
 /** Функция, создающая ресурс текущего поставщика с редактируемыми полями */
-export async function createManagerResource(
+export function createManagerResource(
   input: ResourceInput,
   signal?: AbortSignal,
 ): Promise<ManagerResource> {
@@ -29,7 +29,7 @@ export async function createManagerResource(
 }
 
 /** Функция, отправляющая только изменённые поля собственного ресурса */
-export async function updateManagerResource(
+export function updateManagerResource(
   id: number,
   changes: Partial<ResourceInput>,
   signal?: AbortSignal,

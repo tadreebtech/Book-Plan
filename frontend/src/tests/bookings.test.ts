@@ -12,7 +12,7 @@ afterEach(() => {
   document.cookie = 'csrftoken=; Max-Age=0; path=/'
 })
 
-describe('Клиентский API TG-180', () => {
+describe('Клиентский API', () => {
   it('передаёт категорию, поиск и страницу без посторонних параметров', async () => {
     const request = vi
       .fn()

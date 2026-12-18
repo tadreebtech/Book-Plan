@@ -11,6 +11,15 @@ export function inputTime(date: DateTime) {
   return date.setZone(zone).toFormat("yyyy-MM-dd'T'HH:mm")
 }
 
+export function blockPeriod(start: string, end: string) {
+  const from = DateTime.fromISO(start, { zone })
+  const to = DateTime.fromISO(end, { zone })
+  if (!from.isValid || !to.isValid) return 'Укажите дату и время начала и окончания.'
+  if (to <= from) return 'Окончание должно быть позже начала.'
+  if (from.toMillis() < Date.now()) return 'Блокировка не может начинаться в прошлом.'
+  return { start: from, end: to }
+}
+
 export function slotStart(date: Date, allDay: boolean) {
   const selected = DateTime.fromJSDate(date, { zone })
   if (!allDay) return selected

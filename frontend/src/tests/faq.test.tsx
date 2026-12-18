@@ -9,7 +9,7 @@ import { response } from './apiFixtures'
 import FAQSection from '../components/sections/FAQSection'
 import { FAQS } from '../data/faqs'
 
-describe('FAQ: TG-142 / TG-143', () => {
+describe('FAQ', () => {
   let container: HTMLDivElement
   let root: Root
 

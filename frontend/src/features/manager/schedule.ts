@@ -1,4 +1,4 @@
-/** Один рабочий интервал в формате API (TG-163) */
+/** Один рабочий интервал в формате API */
 export interface ScheduleRule {
   weekday: number
   start_time: string
@@ -12,7 +12,7 @@ export interface TimeRange {
 }
 
 /** Состояние одного дня недели в форме */
-export interface DaySchedule {
+interface DaySchedule {
   open: boolean
   ranges: TimeRange[]
 }
@@ -20,7 +20,7 @@ export interface DaySchedule {
 export type WeekSchedule = DaySchedule[]
 
 /** Ошибки формы: по дню недели, затем по номеру интервала */
-export type ScheduleErrors = Record<number, { day?: string; ranges: Record<number, string> }>
+type ScheduleErrors = Record<number, { day?: string; ranges: Record<number, string> }>
 
 /** Дни недели в порядке API: 0 — понедельник, 6 — воскресенье */
 export const WEEKDAYS = [

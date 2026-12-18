@@ -25,7 +25,7 @@ const existing: ManagerResource = {
   updated_at: '2026-12-11T10:00:00Z',
 }
 
-describe('Форма ресурса: TG-161', () => {
+describe('Форма ресурса', () => {
   let container: HTMLDivElement
   let root: Root
   let fetchMock: Mock<typeof fetch>

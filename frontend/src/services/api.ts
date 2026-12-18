@@ -1,6 +1,6 @@
 export const SESSION_EXPIRED = 'bookplan:session-expired'
 
-export type ApiDetails = Record<string, unknown>
+type ApiDetails = Record<string, unknown>
 
 /** Класс, представляющий контролируемую ошибку запроса к серверу */
 export class ApiError extends Error {

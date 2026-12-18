@@ -54,7 +54,7 @@ const booking = {
   end: tomorrow.plus({ hours: 15 }).toISO()!,
 }
 
-describe('Блокировки ресурса (TG-166)', () => {
+describe('Блокировки ресурса', () => {
   let container: HTMLDivElement
   let root: Root
   let fetchMock: Mock<typeof fetch>

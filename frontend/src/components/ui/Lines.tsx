@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 
-export interface LinesProps {
+interface LinesProps {
   lines: string[]
 }
 

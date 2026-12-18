@@ -67,7 +67,7 @@ it.each([
   '.pill[data-status="CONFIRMED"]',
   '.pill[data-status="CANCELLED"]',
   '.calendar-cancelled',
-])('контраст обычного текста %s не ниже 4.5:1 (WCAG 1.4.3, TG-152)', (selector) => {
+])('контраст обычного текста %s не ниже 4.5:1 (WCAG 1.4.3)', (selector) => {
   const css = getComputedStyle(container.querySelector(selector)!)
   const opacity = Number(css.opacity || 1)
   const text = luminance(css.color, opacity)

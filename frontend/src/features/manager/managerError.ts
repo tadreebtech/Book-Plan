@@ -1,5 +1,8 @@
 import { ApiError, isAccessError } from '../../services/api'
 
+export const blockWarning =
+  'В этом интервале уже есть бронирование или блокировка. Существующие записи сохранятся.'
+
 /** Функция, возвращающая безопасное сообщение об ошибке для пользователя */
 export function managerErrorMessage(error: unknown): string {
   if (isAccessError(error)) return 'Войдите в активный аккаунт поставщика ресурсов.'

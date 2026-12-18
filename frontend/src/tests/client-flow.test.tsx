@@ -22,7 +22,7 @@ const booking = {
   updated_at: '2026-10-10T01:00:00Z',
 }
 
-describe('Сценарии клиента и поставщика TG-180', () => {
+describe('Сценарии клиента и поставщика', () => {
   let container: HTMLDivElement
   let root: ReturnType<typeof createRoot>
   const api = vi.fn<typeof fetch>()

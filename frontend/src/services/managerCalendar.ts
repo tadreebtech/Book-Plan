@@ -44,3 +44,8 @@ export async function calendarEvents(
     throw new ApiError(200, 'INVALID_RESPONSE')
   return events
 }
+
+export async function hasCalendarConflict(period: Period, resourceId: number) {
+  const events = await calendarEvents(period, resourceId)
+  return events.some((item) => item.status !== 'cancelled')
+}

@@ -21,7 +21,7 @@ function page(results: unknown[], number = 1, count = results.length) {
   return response({ page: number, page_size: 12, count, results })
 }
 
-describe('Входящие бронирования TG-151', () => {
+describe('Входящие бронирования', () => {
   let root: ReturnType<typeof createRoot>
   let container: HTMLDivElement
   const fetchMock = vi.fn<typeof fetch>()
@@ -89,7 +89,7 @@ describe('Входящие бронирования TG-151', () => {
     return new URL(String(fetchMock.mock.lastCall![0]), 'http://localhost').searchParams
   }
 
-  it('позволяет открыть и закрыть детали с клавиатуры без отмены брони TG-152', async () => {
+  it('позволяет открыть и закрыть детали с клавиатуры без отмены брони', async () => {
     const user = userEvent.setup()
     await render()
     const page = within(container)

@@ -1,12 +1,12 @@
 # Пользователи для администратора
 
-Методы доступны активному пользователю с ролью `ADMIN`.
+Для управления пользователями нужна активная учётная запись с ролью `ADMIN`.
 
 ## Первый администратор
 
-Права суперпользователя Django и роль `ADMIN` задаются отдельно. Обычная команда
-`createsuperuser` оставляет роль `CLIENT`. Чтобы создать первый аккаунт с обоими
-правами в пустой базе, после применения миграций откройте оболочку Django.
+Команда `createsuperuser` даёт доступ к Django admin, но оставляет роль `CLIENT`.
+Чтобы сразу получить и права суперпользователя, и роль `ADMIN`, после миграций
+откройте оболочку Django.
 
 ```bash
 docker compose exec backend python manage.py shell
@@ -21,19 +21,20 @@ from apps.accounts.models import Role, User
 User.objects.create_superuser(username="admin", password=getpass(), role=Role.ADMIN)
 ```
 
-Зарегистрируйте будущего менеджера отдельно и назначьте ему роль `MANAGER`
-в Django Admin или [через API](#смена-роли). Для публикации первого ресурса
-создайте [категорию](api-admin-categories.md) и [одобрите объявление](api-admin-listing-moderation.md).
+Для первой публикации [создайте категорию](api-admin-categories.md).
+Зарегистрируйте менеджера и назначьте ему роль `MANAGER` в Django admin
+или [через API](#смена-роли). Когда менеджер создаст ресурс,
+[одобрите объявление](api-admin-listing-moderation.md).
 
 ## Список
 
-`GET /admin/users/`
+`GET /api/v1/admin/users/`
 
-- `search`: поиск по email, логину и имени
-- `role`: `CLIENT`, `MANAGER` или `ADMIN`; `PROVIDER` читается как `MANAGER`
-- `is_active`: `true` или `false`
-- `ordering`: `-created_at` (по умолчанию), `created_at`, `email`, `-email`
-- `page`, `page_size`: [пагинация](README.md#пагинация)
+- `search` — часть логина, имени, фамилии или адреса почты, до 150 символов
+- `role` — `CLIENT`, `MANAGER` или `ADMIN`. Значение `PROVIDER` равнозначно `MANAGER`
+- `is_active` — `true` или `false`
+- `ordering` — `-created_at` (по умолчанию), `created_at`, `email`, `-email`
+- `page`, `page_size` — [пагинация](README.md#пагинация)
 
 ```json
 {
@@ -57,50 +58,46 @@ User.objects.create_superuser(username="admin", password=getpass(), role=Role.AD
 
 ## Карточка
 
-`GET /admin/users/{id}/`
+`GET /api/v1/admin/users/{id}/`
 
 К полям списка добавляются `updated_at` и `last_login` (`null`, пока пользователь не входил).
 Пароль не возвращается.
 
 ## Блокировка
 
-- `POST /admin/users/{id}/block/`: отключить учётную запись
-- `POST /admin/users/{id}/unblock/`: включить снова
+- `POST /api/v1/admin/users/{id}/block/` — отключить учётную запись
+- `POST /api/v1/admin/users/{id}/unblock/` — включить снова
 
 ```bash
 curl -u admin:password -X POST http://localhost:8000/api/v1/admin/users/5/block/
 ```
 
-Ответ `200`:
+В ответе `200` сервер вернёт текущее состояние аккаунта.
 
 ```json
 {"id": 5, "is_active": false}
 ```
 
-- Заблокировать себя или другого администратора нельзя.
-- Повторное действие возвращает текущий статус и ничего не пишет в аудит.
-- Реальное изменение попадает в `AuditLog` (исполнитель, действие, пользователь) в одной транзакции;
-  журнал открыт в Django admin.
-
-Заблокированный пользователь не входит в систему, а запросы по Basic или со старой сессией
-получают `403 UNAUTHORIZED`. После разблокировки доступ возвращается.
+- Нельзя заблокировать себя или другого администратора.
+- Изменение и запись в `AuditLog` сохраняются вместе. Повторный запрос журнал не меняет.
+- До разблокировки вход и запросы к защищённым методам вернут `403 UNAUTHORIZED`.
 
 ## Смена роли
 
-`PATCH /admin/users/{id}/role/`
+`PATCH /api/v1/admin/users/{id}/role/`
 
 ```json
 {"role": "MANAGER"}
 ```
 
-Допустимы `CLIENT`, `MANAGER`, `ADMIN` в любом регистре и `PROVIDER` как синоним `MANAGER`.
-Ответ `200`: `{"id": 5, "role": "MANAGER"}`.
+Допустимы `CLIENT`, `MANAGER`, `ADMIN` и синоним `PROVIDER` для `MANAGER`.
+Регистр не важен. Пример ответа `200` — `{"id": 5, "role": "MANAGER"}`.
 
-- Та же роль возвращает `200` без записи в аудит.
-- Изменение записывается в `AuditLog`: действие `CHANGE_ROLE`, `old_value`, `new_value`.
-- Администратор не может снять роль `ADMIN` с себя; роль другого администратора менять можно.
+- При смене роли в `AuditLog` записываются `CHANGE_ROLE`, `old_value` и `new_value`.
+- Повторное назначение той же роли возвращает `200` без записи в журнал.
+- Можно сменить роль другого администратора. Снять роль `ADMIN` с себя нельзя.
 
 ## Ошибки
 
-- `403 ACCESS_DENIED`: блокировка себя или другого администратора
-- `403 SELF_ADMIN_DEMOTION_FORBIDDEN`: снятие роли `ADMIN` с себя
+- `403 ACCESS_DENIED` — блокировка себя или другого администратора
+- `403 SELF_ADMIN_DEMOTION_FORBIDDEN` — снятие роли `ADMIN` с себя
