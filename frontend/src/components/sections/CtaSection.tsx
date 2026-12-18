@@ -1,4 +1,5 @@
 import Button from '../ui/Button'
+import Lines from '../ui/Lines'
 import './CtaSection.css'
 
 export default function CtaSection() {
@@ -7,9 +8,7 @@ export default function CtaSection() {
       <div className="container">
         <div className="cta">
           <h2>
-            Начните с нужного
-            <br />
-            бронирования
+            <Lines lines={['Начните с нужного', 'бронирования']} />
           </h2>
 
           <div>

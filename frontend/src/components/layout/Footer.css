@@ -12,6 +12,7 @@
 
 .footer-nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 28px;
   margin-inline: auto;
 }
@@ -53,7 +54,6 @@
   }
 
   .footer-nav {
-    flex-wrap: wrap;
     gap: 12px 20px;
   }
 }

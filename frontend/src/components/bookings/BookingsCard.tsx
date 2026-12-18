@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { BOOKINGS } from '../../data/bookings'
 import type { Booking } from '../../types'
 import StatusPill from '../ui/StatusPill'
@@ -12,6 +13,8 @@ export interface BookingsCardProps {
 
 export default function BookingsCard({ variant = 'default', items = BOOKINGS }: BookingsCardProps) {
   const isWide = variant === 'wide'
+  const [confirmedOnly, setConfirmedOnly] = useState(false)
+  const visible = confirmedOnly ? items.filter((item) => item.status === 'Подтверждено') : items
 
   return (
     <article className={isWide ? 'bcard bcard--wide' : 'bcard'}>
@@ -23,19 +26,29 @@ export default function BookingsCard({ variant = 'default', items = BOOKINGS }: 
         </h3>
         <p className="bcard__sub">Пример интерфейса · демонстрационные данные</p>
 
-        {/* Tabs are visual only: filtering is not implemented yet. */}
-        <div className="bcard__tabs" role="tablist" aria-label="Фильтр бронирований">
-          <button type="button" className="tab tab--active" role="tab" aria-selected="true">
+        <div className="bcard__tabs" role="group" aria-label="Фильтр примера бронирований">
+          <button
+            type="button"
+            className="tab"
+            aria-pressed={!confirmedOnly}
+            onClick={() => setConfirmedOnly(false)}
+          >
             Все запросы
           </button>
-          <button type="button" className="tab" role="tab" aria-selected="false">
-            Ближайшие
+          <button
+            type="button"
+            className="tab"
+            aria-pressed={confirmedOnly}
+            onClick={() => setConfirmedOnly(true)}
+          >
+            Подтверждённые
           </button>
         </div>
       </div>
 
-      <ul className="bcard__rows">
-        {items.map((booking) => (
+      <ul className="bcard__rows" aria-live="polite">
+        {!visible.length && <li className="brow">Нет подходящих бронирований</li>}
+        {visible.map((booking) => (
           <li className="brow" key={booking.id}>
             <div>
               <p className="brow__title">{booking.title}</p>

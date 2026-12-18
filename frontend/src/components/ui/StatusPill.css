@@ -4,7 +4,8 @@
   border-radius: 6px;
   font-size: 10.5px;
   font-weight: 500;
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .pill--ok {

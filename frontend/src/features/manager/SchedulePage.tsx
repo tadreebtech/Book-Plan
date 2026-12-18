@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactElement } from 'react'
 import { managerErrorMessage } from './managerError'
 import { isAccessError } from '../../services/api'
@@ -31,6 +31,15 @@ export default function SchedulePage({ resourceId }: { resourceId: number }): Re
   const [isSaving, setIsSaving] = useState(false)
   const [notice, setNotice] = useState('')
   const [saveError, setSaveError] = useState('')
+  const form = useRef<HTMLFormElement>(null)
+  const alert = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!saveError || isSaving) return
+    const invalid = form.current?.querySelector<HTMLInputElement>('input[aria-invalid="true"]')
+    const target = invalid ?? alert.current
+    target?.focus()
+  }, [saveError, isSaving])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -131,7 +140,7 @@ export default function SchedulePage({ resourceId }: { resourceId: number }): Re
   /** Функция, проверяющая форму и отправляющая расписание целиком */
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
-    if (isSaving) return
+    if (isSaving || !isDirty) return
     setShowErrors(true)
     setNotice('')
     setSaveError('')
@@ -207,12 +216,17 @@ export default function SchedulePage({ resourceId }: { resourceId: number }): Re
         </div>
       )}
       {saveError && (
-        <div className="manager-notice manager-notice--error" role="alert">
+        <div
+          ref={alert}
+          tabIndex={-1}
+          className="manager-notice manager-notice--error"
+          role="alert"
+        >
           <span>{saveError}</span>
         </div>
       )}
 
-      <form className="schedule" onSubmit={submit} noValidate>
+      <form ref={form} className="schedule" onSubmit={submit} noValidate>
         <p className="schedule__summary manager-muted">
           {openDays
             ? `Рабочих дней: ${openDays} из 7.`
@@ -268,7 +282,7 @@ export default function SchedulePage({ resourceId }: { resourceId: number }): Re
                               step="any"
                               value={range.start}
                               aria-label={`${dayName}: начало, интервал ${index + 1}`}
-                              aria-invalid={Boolean(error)}
+                              aria-invalid={Boolean(error && (!range.start || range.end))}
                               aria-describedby={error ? errorId : undefined}
                               onChange={(event) =>
                                 setTime(weekday, index, 'start', event.target.value)

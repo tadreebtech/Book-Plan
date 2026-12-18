@@ -1,5 +1,6 @@
 import { BOOKING_STEPS } from '../../data/steps'
 import SectionHeader from '../ui/SectionHeader'
+import Lines from '../ui/Lines'
 import './HowItWorksSection.css'
 
 export default function HowItWorksSection() {
@@ -8,11 +9,7 @@ export default function HowItWorksSection() {
       <div className="container">
         <SectionHeader
           eyebrow="Как забронировать"
-          title={
-            <>
-              От поиска —<br />к ответу поставщика
-            </>
-          }
+          title={<Lines lines={['От поиска —', 'к ответу поставщика']} />}
           lead="Для отдельного бронирования не нужно создавать мероприятие."
         />
 

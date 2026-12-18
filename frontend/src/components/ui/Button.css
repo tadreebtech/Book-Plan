@@ -2,14 +2,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 44px;
+  min-height: 44px;
+  max-width: 100%;
   padding-inline: 20px;
   border: 1px solid transparent;
   border-radius: 8px;
   font-size: 13.5px;
   font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
+  line-height: 1.25;
+  padding-block: 6px;
+  overflow-wrap: anywhere;
+  text-align: center;
   transition:
     background-color 0.18s ease,
     border-color 0.18s ease,
@@ -17,7 +20,7 @@
 }
 
 .btn--sm {
-  height: 36px;
+  min-height: 36px;
   padding-inline: 16px;
   font-size: 12.5px;
 }

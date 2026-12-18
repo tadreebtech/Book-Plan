@@ -22,7 +22,7 @@
 
 .schedule-day {
   display: grid;
-  grid-template-columns: minmax(200px, 260px) 1fr;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
   gap: 16px;
   padding: 18px 24px;
 }
@@ -73,6 +73,10 @@
   gap: 10px;
 }
 
+.schedule-range {
+  max-width: 100%;
+}
+
 .schedule-range__fields {
   display: flex;
   flex-wrap: wrap;
@@ -82,6 +86,8 @@
 
 .schedule-range input {
   min-height: 46px;
+  max-width: 100%;
+  min-width: 0;
   padding: 10px 12px;
   border: 1px solid var(--border-strong);
   border-radius: 7px;
@@ -124,9 +130,32 @@
   margin-top: 24px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 800px) {
   .schedule-day {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding: 16px;
+  }
+}
+
+@media (max-width: 540px) {
+  .schedule-range {
+    width: 100%;
+  }
+
+  .schedule-range__fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .schedule-range input {
+    width: 100%;
+    padding-inline: 6px;
+  }
+
+  .schedule-range .schedule-link {
+    grid-column: 1 / -1;
+    justify-self: end;
+    min-height: 40px;
   }
 }

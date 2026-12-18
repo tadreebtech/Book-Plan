@@ -1,5 +1,6 @@
 import { PROVIDER_STEPS } from '../../data/providers'
 import SectionHeader from '../ui/SectionHeader'
+import Lines from '../ui/Lines'
 import './ProvidersSection.css'
 
 export default function ProvidersSection() {
@@ -8,13 +9,7 @@ export default function ProvidersSection() {
       <div className="container">
         <SectionHeader
           eyebrow="Поставщикам"
-          title={
-            <>
-              Предлагайте ресурсы.
-              <br />
-              Управляйте запросами.
-            </>
-          }
+          title={<Lines lines={['Предлагайте ресурсы.', 'Управляйте запросами.']} />}
           lead="Размещайте предложения, отмечайте доступные даты и отвечайте на запросы клиентов."
         />
 

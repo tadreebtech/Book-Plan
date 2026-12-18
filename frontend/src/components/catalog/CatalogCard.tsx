@@ -17,6 +17,8 @@ export interface CatalogCardProps {
 export default function CatalogCard({ category }: CatalogCardProps) {
   const [showNote, setShowNote] = useState(false)
 
+  const noteId = `catalog-note-${category.id}`
+
   return (
     <article className="catalog-card">
       <img
@@ -35,11 +37,15 @@ export default function CatalogCard({ category }: CatalogCardProps) {
         <Button
           variant="primary"
           className="catalog-card__action"
+          aria-label={`Смотреть: ${category.title}`}
+          aria-describedby={noteId}
           onClick={() => setShowNote(true)}
         >
           Смотреть
         </Button>
-        {showNote && <p className="catalog-card__note">Раздел в разработке</p>}
+        <p className="catalog-card__note" id={noteId} role="status">
+          {showNote && 'Раздел в разработке'}
+        </p>
       </div>
     </article>
   )

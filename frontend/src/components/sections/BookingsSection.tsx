@@ -1,4 +1,5 @@
 import BookingsCard from '../bookings/BookingsCard'
+import Lines from '../ui/Lines'
 import SectionHeader from '../ui/SectionHeader'
 
 export default function BookingsSection() {
@@ -7,13 +8,7 @@ export default function BookingsSection() {
       <div className="container">
         <SectionHeader
           eyebrow="После отправки запроса"
-          title={
-            <>
-              Ваши бронирования:
-              <br />
-              даты, детали и статусы
-            </>
-          }
+          title={<Lines lines={['Ваши бронирования:', 'даты, детали и статусы']} />}
           lead="Проверяйте, что вы выбрали, на какое время отправили запрос и получили ли ответ поставщика."
         />
 
