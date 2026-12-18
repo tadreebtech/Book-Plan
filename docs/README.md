@@ -4,14 +4,33 @@
 
 ## Аутентификация
 
-HTTP Basic или сессия Django. Без действующей аутентификации API отвечает `403 UNAUTHORIZED`.
+Защищённые методы принимают HTTP Basic или сессию Django. Без аутентификации
+они отвечают `403 UNAUTHORIZED`.
 
 ```bash
 curl -u client:password http://localhost:8000/api/v1/listings/
 ```
 
-Запросы с телом нужны с заголовком `Content-Type: application/json`. В сессии для `POST`, `PATCH`
-и `DELETE` дополнительно требуется CSRF-токен.
+### Сессия браузера
+
+`GET /api/v1/auth/session/` доступен гостям, учитывает только сессию Django и
+устанавливает cookie `csrftoken`. Ответ не кешируется. Для гостя, истёкшей сессии
+или заблокированного пользователя возвращается `200` с `{"user":null}`.
+Пример ответа для менеджера
+
+```json
+{"user": {"id": 7, "username": "manager", "role": "MANAGER"}}
+```
+
+На фронтенде `src/services/session.ts` получает пользователя через общий клиент
+`src/services/api.ts`. Кабинет открывается только для `MANAGER`. Сервер проверяет
+права на каждом защищённом запросе. При ошибке загрузки сессии можно повторить проверку.
+
+Для JSON-тела передавайте `Content-Type: application/json`. При работе с сессией
+клиент читает актуальное значение `csrftoken` перед каждым `POST`, `PUT`, `PATCH`
+и `DELETE` и отправляет его в заголовке `X-CSRFToken`. Для будущей формы входа
+нужна серверная проверка CSRF и для анонимного запроса. Вход, выход и регистрация
+через API пока не реализованы.
 
 ## Роли
 
@@ -60,10 +79,6 @@ curl -u client:password http://localhost:8000/api/v1/listings/
 
 ## Методы
 
-
-- [Часы работы ресурса](ui-manager-schedule.md)
-- [Кабинет поставщика: мои ресурсы](ui-manager-resource-list.md): `/manager/resources`
-
 - [Брони клиента](api-bookings.md): `/bookings/`, `/bookings/{id}/`, `/bookings/{id}/cancel/`
 - [Каталог и объявления менеджера](api-listing-catalog.md): `/listings/`, `/provider/listings/`
 - [Управление ресурсами менеджера](api-manager-resources.md): `/manager/resources/`, `/manager/resources/{id}/`
@@ -74,4 +89,11 @@ curl -u client:password http://localhost:8000/api/v1/listings/
 - [Модерация](api-admin-listing-moderation.md): `/admin/listings/{id}/approve/`, `reject/`, `hide/`
 - [Категории](api-admin-categories.md): `/admin/categories/`, `/admin/categories/{id}/`
 - [Справочники](api-admin-references.md): `/admin/references/`, `/admin/references/{id}/`
-- [Форма ресурса поставщика](ui-manager-resource-form.md): `/manager/resources/new`, `/manager/resources/{id}/edit`
+- [Доступность](api-availability.md) — расписание и блокировки
+- [Активация объявлений](api-listing-activation.md) — включение и отключение ресурса
+
+## Кабинет менеджера
+
+- [Мои ресурсы](ui-manager-resource-list.md)
+- [Создание и редактирование](ui-manager-resource-form.md)
+- [Часы работы](ui-manager-schedule.md)

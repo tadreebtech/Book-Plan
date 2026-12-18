@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactElement, ReactNode } from 'react'
-import { apiErrorMessage, isAccessError, ApiError } from '../../services/api'
+import { managerErrorMessage } from './managerError'
+import { isAccessError, ApiError } from '../../services/api'
 import {
   createManagerResource,
   managerResource,
@@ -62,17 +63,15 @@ function goToResourceList(result: 'created' | 'updated'): void {
 }
 
 interface ResourceFormPageProps {
+  resourceId: number | null
   onSaved?: (result: 'created' | 'updated') => void
 }
 
 /** Функция, показывающая создание и редактирование ресурса в текущей сессии поставщика */
 export default function ResourceFormPage({
+  resourceId,
   onSaved = goToResourceList,
 }: ResourceFormPageProps): ReactElement {
-  const match = window.location.pathname
-    .replace(/\/+$/, '')
-    .match(/^\/manager\/resources\/([1-9]\d*)\/edit$/)
-  const resourceId = match ? Number(match[1]) : null
   const isEditing = resourceId !== null
   const [values, setValues] = useState<FormValues>({ ...EMPTY_RESOURCE })
   const [initial, setInitial] = useState<FormValues>({ ...EMPTY_RESOURCE })
@@ -102,7 +101,7 @@ export default function ResourceFormPage({
       },
       (error: unknown) => {
         if (!isCurrent) return
-        setPageError(apiErrorMessage(error))
+        setPageError(managerErrorMessage(error))
         setState('error')
       },
     )
@@ -171,11 +170,11 @@ export default function ResourceFormPage({
     } catch (error) {
       if (controller.signal.aborted) return
       if (isAccessError(error) || (error instanceof ApiError && error.status === 404)) {
-        setPageError(apiErrorMessage(error))
+        setPageError(managerErrorMessage(error))
         setState('error')
       } else {
         setErrors(resourceFieldErrors(error))
-        setFormMessage(apiErrorMessage(error))
+        setFormMessage(managerErrorMessage(error))
       }
     } finally {
       savingRequest.current = null

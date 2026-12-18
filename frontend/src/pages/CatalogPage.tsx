@@ -1,16 +1,3 @@
-/**
- * CatalogPage — "Каталог" screen from the design file
- * `Каталог/01 — Каталог — выбор категории.pdf`.
- *
- * Three states are implemented:
- *  - loading: skeleton cards (design 01.2)
- *  - ready:   four category cards  (design 01.1)
- *  - error:   retry card           (design 01.3)
- *
- * There is no backend yet, so loading is a short local placeholder and the
- * error state can be previewed with `?catalog=error` for design review.
- */
-
 import { useEffect, useState } from 'react'
 import CatalogCard from '../components/catalog/CatalogCard'
 import Button from '../components/ui/Button'
@@ -19,10 +6,14 @@ import './CatalogPage.css'
 
 type CatalogStatus = 'loading' | 'ready' | 'error'
 
-const preview = new URLSearchParams(window.location.search).get('catalog')
+const preview = import.meta.env.DEV
+  ? new URLSearchParams(window.location.search).get('catalog')
+  : null
 
 export default function CatalogPage() {
-  const [status, setStatus] = useState<CatalogStatus>(preview === 'error' ? 'error' : 'loading')
+  const [status, setStatus] = useState<CatalogStatus>(
+    preview === 'error' || preview === 'loading' ? preview : 'ready',
+  )
 
   useEffect(() => {
     if (status !== 'loading' || preview === 'loading') return

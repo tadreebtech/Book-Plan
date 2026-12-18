@@ -4,15 +4,8 @@ import type { Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Mock } from 'vitest'
 import App from '../App'
+import { managerSession, response } from './apiFixtures'
 import type { ManagerResource } from '../features/manager/resourceTypes'
-
-/** Функция, создающая ответ в реальном формате API */
-function response(body: unknown, status = 200): Response {
-  return new Response(status === 204 ? null : JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  })
-}
 
 /** Функция, создающая собственный ресурс для пользовательских сценариев */
 function resource(fields: Partial<ManagerResource> = {}): ManagerResource {
@@ -73,7 +66,7 @@ describe('Мои ресурсы: TG-160', () => {
     fetchMock.mockImplementation(async (input: RequestInfo | URL, options?: RequestInit) => {
       const url = new URL(String(input), 'http://localhost')
       if (options?.method === 'DELETE') return response(null, 204)
-      if (url.searchParams.get('page_size') === '1') return response(page([]))
+      if (url.pathname === '/api/v1/auth/session/') return response(managerSession)
       if (url.pathname === '/api/v1/manager/resources/') {
         return response(page(items, Number(url.searchParams.get('page') ?? 1)))
       }
@@ -106,6 +99,36 @@ describe('Мои ресурсы: TG-160', () => {
     })
   }
 
+  it.each([null, 'CLIENT', 'ADMIN'])(
+    'не запрашивает ресурсы без роли менеджера (%s)',
+    async (role) => {
+      fetchMock.mockResolvedValue(
+        response({ user: role ? { ...managerSession.user, role } : null }),
+      )
+      await renderPage()
+      expect(container.textContent).toContain('Доступ только поставщикам')
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it('не открывает кабинет при некорректном ответе сессии', async () => {
+    fetchMock.mockResolvedValue(response({ user: { role: 'MANAGER' } }))
+    await renderPage()
+    expect(container.textContent).toContain('Не удалось проверить доступ')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['0', '-1', '01', '9007199254740992'])(
+    'отклоняет некорректный ID %s до запроса карточки',
+    async (id) => {
+      serve()
+      window.history.replaceState({}, '', `/manager/resources/${id}/edit`)
+      await renderPage()
+      expect(container.textContent).toContain('Страница не найдена')
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    },
+  )
+
   it.each(['UNAUTHORIZED', 'ACCESS_DENIED'])('закрывает страницу при %s', async (code) => {
     fetchMock.mockResolvedValue(response({ code, details: {} }, 403))
 
@@ -114,7 +137,7 @@ describe('Мои ресурсы: TG-160', () => {
     expect(container.textContent).toContain('Доступ только поставщикам')
     expect(container.querySelector('article')).toBeNull()
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(String(fetchMock.mock.calls[0][0])).toBe('/api/v1/manager/resources/?page_size=1')
+    expect(String(fetchMock.mock.calls[0][0])).toBe('/api/v1/auth/session/')
   })
 
   it('показывает карточки, ID категорий, цены и рабочие адреса действий', async () => {

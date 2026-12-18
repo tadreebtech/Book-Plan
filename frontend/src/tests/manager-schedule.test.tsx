@@ -4,6 +4,7 @@ import type { Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Mock } from 'vitest'
 import App from '../App'
+import { managerSession, response } from './apiFixtures'
 import type { ScheduleRule } from '../features/manager/schedule'
 import {
   copyDayToAll,
@@ -11,14 +12,6 @@ import {
   validateWeek,
   weekFromRules,
 } from '../features/manager/schedule'
-
-/** Функция, создающая ответ в реальном формате API */
-function response(body: unknown, status = 200): Response {
-  return new Response(status === 204 ? null : JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  })
-}
 
 const RESOURCE = {
   id: 5,
@@ -99,9 +92,7 @@ describe('Часы работы ресурса: страница (TG-165)', () =
     fetchMock = vi.fn<typeof fetch>()
     fetchMock.mockImplementation(async (input: RequestInfo | URL, options?: RequestInit) => {
       const url = new URL(String(input), 'http://localhost')
-      if (url.pathname === '/api/v1/manager/resources/') {
-        return response({ count: 0, page: 1, page_size: 1, results: [] })
-      }
+      if (url.pathname === '/api/v1/auth/session/') return response(managerSession)
       if (url.pathname === '/api/v1/manager/resources/5/') return response(RESOURCE)
       if (url.pathname === '/api/v1/manager/resources/5/schedule/') {
         if (options?.method === 'PUT') {
@@ -241,9 +232,7 @@ describe('Часы работы ресурса: страница (TG-165)', () =
   it('показывает понятную ошибку, если ресурс чужой', async () => {
     fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
       const url = new URL(String(input), 'http://localhost')
-      if (url.pathname === '/api/v1/manager/resources/') {
-        return response({ count: 0, page: 1, page_size: 1, results: [] })
-      }
+      if (url.pathname === '/api/v1/auth/session/') return response(managerSession)
       return response({ code: 'PERMISSION_DENIED' }, 403)
     })
     await renderApp()
