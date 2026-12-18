@@ -1,7 +1,8 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 import pytest
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.accounts.models import Role, User
@@ -42,13 +43,13 @@ def resource_payload() -> dict:
     }
 
 
-@pytest.mark.parametrize("booking_status", [BookingStatus.PENDING, BookingStatus.CONFIRMED])
+@pytest.mark.parametrize("in_progress", [False, True], ids=["future", "in-progress"])
 def test_manager_resource_lifecycle_after_booking_conflict(
     manager_client: APIClient,
     resource_payload: dict,
     user: User,
     times: tuple[datetime, datetime],
-    booking_status: str,
+    in_progress: bool,
 ) -> None:
     """Проверяет операции с ресурсом до и после снятия блокировки по брони."""
     created = manager_client.post(RESOURCES_URL, resource_payload, format="json")
@@ -68,13 +69,17 @@ def test_manager_resource_lifecycle_after_booking_conflict(
     assert resource.price == Decimal("1350.25")
     assert resource.manager_id == created.json()["manager"]
 
+    start, end = times
+    if in_progress:
+        now = timezone.now()
+        start, end = now - timedelta(minutes=30), now + timedelta(minutes=30)
     booking = Booking.objects.create(
         resource=resource,
         user=user,
-        start_at=times[0],
-        end_at=times[1],
+        start_at=start,
+        end_at=end,
         guests=1,
-        status=booking_status,
+        status=BookingStatus.CONFIRMED,
     )
     before = Resource.objects.values().get(pk=resource_id)
     original_booking = Booking.objects.values().get(pk=booking.pk)
@@ -85,18 +90,20 @@ def test_manager_resource_lifecycle_after_booking_conflict(
     assert Booking.objects.values().get(pk=booking.pk) == original_booking
     assert not ResourceActivationLog.objects.filter(resource_id=resource_id).exists()
 
-    # Убираем активную бронь из тестовых данных, сохраняя её историю.
-    booking.status = BookingStatus.CANCELLED
-    booking.save(update_fields=["status"])
+    customer = APIClient()
+    customer.force_authenticate(user=user)
+    cancelled = customer.post(f"/api/v1/bookings/{booking.pk}/cancel/")
+    assert cancelled.status_code == 200
+    assert cancelled.json()["status"] == BookingStatus.CANCELLED
+    history = Booking.objects.values().get(pk=booking.pk)
+    assert history["status"] == BookingStatus.CANCELLED
     deleted = manager_client.delete(url)
     assert deleted.status_code == 204
     assert deleted.content == b""
     resource.refresh_from_db()
     assert resource.is_active is False
     assert resource.name == update["name"]
-    assert Booking.objects.values().get(pk=booking.pk) == (
-        original_booking | {"status": BookingStatus.CANCELLED}
-    )
+    assert Booking.objects.values().get(pk=booking.pk) == history
     log = ResourceActivationLog.objects.get(resource_id=resource_id)
     assert log.action == ResourceActivationAction.DEACTIVATED
     assert log.actor_id == resource.manager_id
