@@ -22,6 +22,7 @@ from apps.bookings.apis import (
     ReferenceListApi,
     ReferenceUpdateApi,
 )
+from apps.bookings.calendar_api import ManagerCalendarApi
 from apps.bookings.manager_apis import (
     ManagerResourceCreateApi,
     ManagerResourceDeleteApi,
@@ -39,6 +40,7 @@ router = SimpleRouter()
 router.register("bookings", BookingViewSet, basename="booking")
 
 urlpatterns = [
+    path("manager/calendar/", ManagerCalendarApi.as_view(), name="manager-calendar"),
     path(
         "admin/references/",
         api_methods(methods={"GET": ReferenceListApi, "POST": ReferenceCreateApi}),

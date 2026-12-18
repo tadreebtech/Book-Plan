@@ -61,7 +61,7 @@ curl -u client:password http://localhost:8000/api/v1/listings/
 
 ## Пагинация
 
-Все списки, кроме `GET /bookings/`, принимают `page` (с 1, по умолчанию 1) и `page_size`
+Все списки, кроме `GET /bookings/` и `GET /manager/calendar/`, принимают `page` (с 1, по умолчанию 1) и `page_size`
 (1–100, по умолчанию 20) и отвечают так:
 
 ```json
@@ -89,6 +89,7 @@ curl -u client:password http://localhost:8000/api/v1/listings/
 - [Модерация](api-admin-listing-moderation.md): `/admin/listings/{id}/approve/`, `reject/`, `hide/`
 - [Категории](api-admin-categories.md): `/admin/categories/`, `/admin/categories/{id}/`
 - [Справочники](api-admin-references.md): `/admin/references/`, `/admin/references/{id}/`
+- [Календарь менеджера](api-manager-calendar.md) — брони и блокировки за период
 - [Доступность](api-availability.md) — расписание и блокировки
 - [Активация объявлений](api-listing-activation.md) — включение и отключение ресурса
 

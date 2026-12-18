@@ -1,4 +1,6 @@
+from collections.abc import Iterator
 from datetime import date, datetime, time
+from heapq import merge
 
 from django.conf import settings
 from django.db.models import Q, QuerySet
@@ -6,6 +8,7 @@ from django.utils import timezone
 
 from apps.accounts.models import Role, User
 from apps.bookings.models import (
+    BlockedInterval,
     Booking,
     Category,
     ModerationStatus,
@@ -206,3 +209,37 @@ def reference_list(*, reference_type: str | None = None) -> QuerySet[Reference]:
     if reference_type is not None:
         references = references.filter(type=reference_type)
     return references
+
+
+def manager_calendar_events(
+    *, user: User, start: datetime, end: datetime, resource_id: int | None = None
+) -> Iterator[Booking | BlockedInterval]:
+    """Объединяет две упорядоченные выборки владельца по пересечению полуинтервалов."""
+
+    if not user.is_authenticated or not user.is_active or user.role != Role.MANAGER:
+        return iter(())
+
+    period = Q(start_at__lt=end, end_at__gt=start)
+    if resource_id is not None:
+        period &= Q(resource_id=resource_id)
+
+    bookings = (
+        provider_booking_list(user=user, ordering="start_at")
+        .filter(period)
+        .only(
+            "start_at",
+            "end_at",
+            "status",
+            "resource__name",
+            "user__first_name",
+            "user__last_name",
+            "user__username",
+        )
+    )
+    blocks = (
+        BlockedInterval.objects.filter(period, resource__manager=user)
+        .select_related("resource")
+        .only("start_at", "end_at", "reason", "resource__name")
+        .order_by("start_at", "pk")
+    )
+    return merge(bookings.iterator(), blocks.iterator(), key=lambda event: event.start_at)
