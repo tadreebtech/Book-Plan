@@ -5,6 +5,7 @@ import ResourceListPage from './ResourceListPage'
 import SchedulePage from './SchedulePage'
 
 const CalendarPage = lazy(() => import('./calendar/CalendarPage'))
+const BlocksPage = lazy(() => import('./BlocksPage'))
 
 export default function ManagerPage({ pathname }: { pathname: string }) {
   if (pathname === '/manager/calendar') {
@@ -17,14 +18,16 @@ export default function ManagerPage({ pathname }: { pathname: string }) {
   if (pathname === '/manager/resources') return <ResourceListPage />
   if (pathname === '/manager/resources/new') return <ResourceFormPage resourceId={null} />
 
-  const match = pathname.match(/^\/manager\/resources\/([1-9]\d*)\/(edit|schedule)$/)
+  const match = pathname.match(/^\/manager\/resources\/([1-9]\d*)\/(edit|schedule|blocks)$/)
   if (match) {
     const resourceId = Number(match[1])
     if (Number.isSafeInteger(resourceId)) {
-      return match[2] === 'edit' ? (
-        <ResourceFormPage resourceId={resourceId} />
-      ) : (
-        <SchedulePage resourceId={resourceId} />
+      if (match[2] === 'edit') return <ResourceFormPage resourceId={resourceId} />
+      if (match[2] === 'schedule') return <SchedulePage resourceId={resourceId} />
+      return (
+        <Suspense fallback={<ManagerLoading text="Загружаем блокировки…" />}>
+          <BlocksPage key={resourceId} resourceId={resourceId} />
+        </Suspense>
       )
     }
   }

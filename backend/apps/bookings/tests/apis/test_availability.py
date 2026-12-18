@@ -122,6 +122,55 @@ def test_adjacent_schedule_rules_are_allowed(manager_client: APIClient, resource
     assert resource.availability_rules.count() == 2
 
 
+def test_block_list_only_returns_current_and_future_periods(
+    manager_client: APIClient, resource: Resource, manager: User, monkeypatch: pytest.MonkeyPatch
+):
+    """Список учитывает границу окончания, выбранный ресурс и даты за пределами пяти лет."""
+
+    now = timezone.now()
+    monkeypatch.setattr(timezone, "now", lambda: now)
+    other = Resource.objects.create(
+        name="Room 102", kind=resource.kind, capacity=4, manager=manager
+    )
+    hour = timedelta(hours=1)
+    later = now + timedelta(days=2200)
+    BlockedInterval.objects.create(resource=other, start_at=now, end_at=now + hour)
+    BlockedInterval.objects.create(resource=resource, start_at=now - hour, end_at=now)
+    future = BlockedInterval.objects.create(
+        resource=resource, start_at=later, end_at=later + hour, reason="Ремонт"
+    )
+    current = BlockedInterval.objects.create(
+        resource=resource, start_at=now - hour, end_at=now + hour
+    )
+
+    url = _blocks_url(resource)
+    first = manager_client.get(url, {"page_size": 1})
+    assert first.status_code == 200
+    assert "no-store" in first["Cache-Control"]
+    assert first.data["count"] == 2
+    assert [item["id"] for item in first.data["results"]] == [current.pk]
+    second = manager_client.get(url, {"page_size": 1, "page": 2})
+    assert second.data["results"] == [
+        {
+            "id": future.pk,
+            "reason": "Ремонт",
+            "start_at": timezone.localtime(later).isoformat(),
+            "end_at": timezone.localtime(later + hour).isoformat(),
+        }
+    ]
+    assert manager_client.get(url, {"page_size": 0}).status_code == 400
+
+
+def test_block_list_requires_login_and_accepts_empty_resource(
+    manager_client: APIClient, resource: Resource
+):
+    url = _blocks_url(resource)
+    assert APIClient().get(url).status_code == 403
+    assert manager_client.get(url).data["results"] == []
+    resource.delete()
+    assert manager_client.get(url).status_code == 404
+
+
 def test_owner_can_create_and_delete_block(manager_client: APIClient, resource: Resource):
     """Владелец создаёт блокировку и удаляет её по идентификатору."""
 
@@ -206,6 +255,7 @@ def test_non_owner_cannot_manage_availability(resource: Resource, role: str):
 
     assert client.get(_schedule_url(resource)).status_code == 403
     assert client.put(_schedule_url(resource), {"rules": []}, format="json").status_code == 403
+    assert client.get(_blocks_url(resource)).status_code == 403
     assert client.post(_blocks_url(resource), _block_payload(), format="json").status_code == 403
     assert client.delete(delete_url).status_code == 403
     assert BlockedInterval.objects.filter(pk=block.pk).exists()

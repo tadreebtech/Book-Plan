@@ -33,6 +33,8 @@ API ресурсов поддерживает пагинацию без пара
 
 Создание ведёт на `/manager/resources/new`, редактирование —
 на `/manager/resources/{id}/edit`.
+Карточка также ведёт на часы работы (`/manager/resources/{id}/schedule`)
+и на [блокировки](ui-manager-blocks.md) (`/manager/resources/{id}/blocks`).
 После сохранения форма возвращает `?saved=created` или `?saved=updated`; список
 показывает соответствующее уведомление.
 
