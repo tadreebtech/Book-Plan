@@ -55,7 +55,7 @@ class ManagerCalendarApi(APIView):
             }
 
     def get(self, request: Request) -> Response:
-        params = self.InputSerializer(data=request.query_params)
+        params = self.InputSerializer(data=request.query_params.dict())
         params.is_valid(raise_exception=True)
         events = manager_calendar_events(user=request.user, **params.validated_data)
         return Response(self.OutputSerializer(events, many=True).data)
