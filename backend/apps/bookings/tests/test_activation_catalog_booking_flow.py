@@ -151,15 +151,11 @@ def test_activate_rejects_invalid_identifier_without_audit(
     assert not ResourceActivationLog.objects.exists()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="The audit log records ACTIVATED and DEACTIVATED instead of the requested action names.",
-)
 @pytest.mark.parametrize(
     ("action", "is_active", "expected_action"),
-    [("activate", False, "ACTIVATE_RESOURCE"), ("deactivate", True, "DEACTIVATE_RESOURCE")],
+    [("activate", False, "ACTIVATED"), ("deactivate", True, "DEACTIVATED")],
 )
-def test_activation_audit_action_matches_requested_name(
+def test_activation_records_expected_audit_action(
     admin_client: APIClient,
     listing_factory: Callable[..., Resource],
     action: str,

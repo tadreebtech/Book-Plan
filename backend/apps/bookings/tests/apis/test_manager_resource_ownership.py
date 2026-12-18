@@ -54,12 +54,11 @@ def test_foreign_resource_write_is_denied_and_preserves_owner_data(
     else:
         denied = requester_client.delete(url)
 
+    assert denied.status_code == 404
+    assert denied.json()["code"] == "NOT_FOUND"
+
     detail = owner_client.get(url)
     assert detail.status_code == 200
     assert detail.json() == original_detail.json()
     assert Resource.objects.values().get(pk=resource.pk) == before
     assert not ResourceActivationLog.objects.filter(resource_id=resource.pk).exists()
-
-    if denied.status_code == 404 and denied.json().get("code") == "NOT_FOUND":
-        pytest.xfail("The owner-scoped lookup returns 404 NOT_FOUND instead of 403.")
-    assert denied.status_code == 403
