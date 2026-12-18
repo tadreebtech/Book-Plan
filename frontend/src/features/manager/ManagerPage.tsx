@@ -26,7 +26,7 @@ export default function ManagerPage({ pathname }: { pathname: string }) {
       if (match[2] === 'schedule') return <SchedulePage resourceId={resourceId} />
       return (
         <Suspense fallback={<ManagerLoading text="Загружаем блокировки…" />}>
-          <BlocksPage resourceId={resourceId} />
+          <BlocksPage key={resourceId} resourceId={resourceId} />
         </Suspense>
       )
     }

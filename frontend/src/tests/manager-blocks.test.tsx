@@ -5,9 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Mock } from 'vitest'
 import { DateTime } from 'luxon'
 import App from '../App'
-import BlocksPage, { BLOCKS_HORIZON_YEARS } from '../features/manager/BlocksPage'
+import BlocksPage from '../features/manager/BlocksPage'
 import { managerSession, response } from './apiFixtures'
 
+const blocksUrl = '/api/v1/manager/resources/5/blocks/'
 const zone = 'Europe/Moscow'
 const tomorrow = DateTime.now().setZone(zone).startOf('day').plus({ days: 1 })
 
@@ -74,6 +75,15 @@ describe('Блокировки ресурса (TG-166)', () => {
       const url = new URL(String(input), 'http://localhost')
       if (url.pathname === '/api/v1/auth/session/') return response(managerSession)
       if (url.pathname === '/api/v1/manager/resources/5/') return response(RESOURCE)
+      if (url.pathname === blocksUrl && !options?.method) {
+        const results = stored.map(({ id, start, end, reason }) => ({
+          id,
+          start_at: start,
+          end_at: end,
+          reason,
+        }))
+        return response({ count: results.length, page: 1, page_size: 100, results })
+      }
       if (url.pathname === '/api/v1/manager/calendar/') {
         const from = Date.parse(url.searchParams.get('start')!)
         const to = Date.parse(url.searchParams.get('end')!)
@@ -82,7 +92,7 @@ describe('Блокировки ресурса (TG-166)', () => {
         )
         return response(events)
       }
-      if (url.pathname === '/api/v1/manager/resources/5/blocks/' && options?.method === 'POST') {
+      if (url.pathname === blocksUrl && options?.method === 'POST') {
         const body = JSON.parse(String(options.body)) as Record<string, string>
         posts.push(body)
         const created = { ...block(10 + posts.length, [0, 1], body.reason) }
@@ -150,25 +160,16 @@ describe('Блокировки ресурса (TG-166)', () => {
   it('открывает страницу из адреса ресурса после проверки сессии', async () => {
     window.history.replaceState({}, '', '/manager/resources/5/blocks')
     await act(async () => root.render(<App />))
-    await act(async () => {})
+    await act(async () => vi.dynamicImportSettled())
 
     expect(container.querySelector('h1')?.textContent).toBe('Блокировки')
     expect(container.textContent).toContain('Аудитория 101')
   })
 
-  it('показывает блокировки ресурса из календаря без броней', async () => {
+  it('загружает блокировки выбранного ресурса без запроса броней клиентов', async () => {
     await render()
-
-    const calendarCall = fetchMock.mock.calls
-      .map(([url]) => new URL(String(url), 'http://localhost'))
-      .find((url) => url.pathname === '/api/v1/manager/calendar/')!
-    expect(calendarCall.searchParams.get('resource_id')).toBe('5')
-    const years = DateTime.fromISO(calendarCall.searchParams.get('end')!).diff(
-      DateTime.fromISO(calendarCall.searchParams.get('start')!),
-      'years',
-    ).years
-    expect(Math.round(years)).toBe(BLOCKS_HORIZON_YEARS)
-
+    expect(fetchMock).toHaveBeenCalledWith(blocksUrl + '?page_size=100&page=1', expect.anything())
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/calendar/'))).toBe(false)
     const items = container.querySelectorAll('.blocks-item')
     expect(items).toHaveLength(1)
     expect(items[0].textContent).toContain('Ремонт')
@@ -258,11 +259,85 @@ describe('Блокировки ресурса (TG-166)', () => {
     expect(container.textContent).toContain('Блокировка уже удалена или недоступна.')
   })
 
-  it('не показывает форму при неверном ответе календаря', async () => {
+  it('отображает блокировку спустя более пяти лет сразу после создания', async () => {
+    await render()
+    const start = tomorrow.plus({ years: 6, hours: 10 })
+    await type('Начало', local(start))
+    await type('Окончание', local(start.plus({ hours: 1 })))
+    await type('Причина', 'Капремонт')
+    await submit()
+    expect(posts).toHaveLength(1)
+    expect(container.querySelector('.blocks-list')?.textContent).toContain('Капремонт')
+    expect(container.querySelector('.blocks-list')?.textContent).toContain(String(start.year))
+  })
+
+  it('не принимает следующую операцию, пока список после удаления не обновился', async () => {
+    await render()
+    await click(button('Удалить'))
+    let resolveList!: (value: Response) => void
+    const pending = new Promise<Response>((resolve) => {
+      resolveList = resolve
+    })
     const normal = fetchMock.getMockImplementation()!
     fetchMock.mockImplementation((input, options) =>
-      String(input).startsWith('/api/v1/manager/calendar/')
-        ? Promise.resolve(response({}))
+      String(input).startsWith(blocksUrl + '?') ? pending : normal(input, options),
+    )
+    await click(button('Да, удалить'))
+    expect(button('Добавить блокировку').disabled).toBe(true)
+    await submit()
+    expect(posts).toHaveLength(0)
+    await act(async () => resolveList(response({ count: 0, page: 1, page_size: 100, results: [] })))
+    expect(button('Добавить блокировку').disabled).toBe(false)
+    expect(container.querySelectorAll('.blocks-item')).toHaveLength(0)
+  })
+
+  it('при сбое обновления скрывает старый список и повторяет только чтение', async () => {
+    await render()
+    const normal = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((input, options) =>
+      String(input).startsWith(blocksUrl + '?')
+        ? Promise.resolve(response({}, 503))
+        : normal(input, options),
+    )
+    await click(button('Удалить'))
+    await click(button('Да, удалить'))
+    expect(container.querySelector('[role=alert]')?.textContent).toContain('Не удалось обновить')
+    expect(container.textContent).not.toContain('Ремонт')
+    fetchMock.mockImplementation(normal)
+    await click(button('Повторить'))
+    expect(container.textContent).toContain('Закрытых периодов нет')
+    expect(deletes).toEqual(['1'])
+  })
+
+  it('скрывает данные при отзыве доступа во время удаления', async () => {
+    await render()
+    await click(button('Удалить'))
+    fetchMock.mockResolvedValueOnce(response({ code: 'ACCESS_DENIED' }, 403))
+    await click(button('Да, удалить'))
+    expect(container.querySelector('[role=alert]')).not.toBeNull()
+    expect(container.querySelector('form')).toBeNull()
+    expect(container.textContent).not.toContain('Ремонт')
+    expect(fetchMock.mock.lastCall?.[1]?.method).toBe('DELETE')
+  })
+
+  it('не открывает страницу чужого ресурса по прямой ссылке', async () => {
+    window.history.replaceState({}, '', '/manager/resources/42/blocks')
+    await act(async () => root.render(<App />))
+    await act(async () => vi.dynamicImportSettled())
+    expect(container.querySelector('[role=alert]')?.textContent).toContain(
+      'Не удалось открыть блокировки',
+    )
+    expect(container.querySelector('form')).toBeNull()
+    expect(container.querySelector('.blocks-list')).toBeNull()
+  })
+
+  it('не показывает форму при неверном ответе списка блокировок', async () => {
+    const normal = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((input, options) =>
+      String(input).startsWith(blocksUrl + '?')
+        ? Promise.resolve(
+            response({ count: 1, page: 1, page_size: 100, results: [{ id: 8, reason: 'Ремонт' }] }),
+          )
         : normal(input, options),
     )
     await render()

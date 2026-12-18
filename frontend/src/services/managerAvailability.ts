@@ -1,5 +1,5 @@
 import type { ScheduleRule } from '../features/manager/schedule'
-import { ApiError, apiRequest } from './api'
+import { ApiError, apiAllPages, apiRequest } from './api'
 
 interface ScheduleResponse {
   rules: ScheduleRule[]
@@ -49,8 +49,35 @@ export interface BlockInput {
   reason: string
 }
 
+export interface ResourceBlock extends BlockInput {
+  id: number
+}
+
+export async function resourceBlocks(
+  resourceId: number,
+  signal?: AbortSignal,
+): Promise<ResourceBlock[]> {
+  const blocks = await apiAllPages<ResourceBlock>(
+    `/manager/resources/${resourceId}/blocks/`,
+    signal,
+  )
+  if (
+    !blocks.every(
+      (block) =>
+        Number.isSafeInteger(block.id) &&
+        block.id > 0 &&
+        typeof block.reason === 'string' &&
+        typeof block.start_at === 'string' &&
+        typeof block.end_at === 'string' &&
+        Date.parse(block.start_at) < Date.parse(block.end_at),
+    )
+  )
+    throw new ApiError(200, 'INVALID_RESPONSE')
+  return blocks
+}
+
 export function createResourceBlock(resourceId: number, input: BlockInput) {
-  return apiRequest<BlockInput & { id: number }>(`/manager/resources/${resourceId}/blocks/`, {
+  return apiRequest<ResourceBlock>(`/manager/resources/${resourceId}/blocks/`, {
     method: 'POST',
     body: JSON.stringify(input),
   })

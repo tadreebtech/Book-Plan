@@ -8,9 +8,22 @@
 
 .blocks {
   display: grid;
-  grid-template-columns: minmax(260px, 360px) 1fr;
+  grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
+}
+
+.blocks-heading,
+.blocks {
+  overflow-wrap: anywhere;
+}
+
+.blocks-form fieldset,
+.blocks-form input,
+.blocks-item > div,
+.blocks-form,
+.blocks-list {
+  min-width: 0;
 }
 
 .blocks-form,
@@ -101,7 +114,7 @@
 
 @media (max-width: 760px) {
   .blocks {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .blocks-form,
