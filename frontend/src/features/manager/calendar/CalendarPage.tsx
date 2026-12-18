@@ -45,6 +45,8 @@ function labelEvent({ el, event }: EventMountArg) {
     .filter(Boolean)
     .join(' · ')
   el.title = label
+  el.setAttribute('role', 'button')
+  el.setAttribute('aria-haspopup', 'dialog')
   el.setAttribute('aria-label', label)
 }
 
