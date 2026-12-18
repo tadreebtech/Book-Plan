@@ -289,6 +289,13 @@ export default function ResourceListPage(): ReactElement {
                       >
                         Часы работы
                       </a>
+                      <a
+                        className="manager-button manager-button--secondary"
+                        href={`/manager/resources/${resource.id}/blocks`}
+                        aria-label={`Блокировки «${resource.name}»`}
+                      >
+                        Блокировки
+                      </a>
                       <button
                         className="resource-hide"
                         type="button"

@@ -161,6 +161,7 @@ describe('Мои ресурсы: TG-160', () => {
         ?.getAttribute('href'),
     ).toBe('/manager/resources/1/edit')
     expect(container.querySelector('a[href="/manager/resources/1/schedule"]')).not.toBeNull()
+    expect(container.querySelector('a[href="/manager/resources/1/blocks"]')).not.toBeNull()
     expect(container.querySelector('a[href="/manager/resources/new"]')).not.toBeNull()
     for (const [input, options] of fetchMock.mock.calls) {
       expect(String(input)).not.toContain('provider=')
