@@ -14,6 +14,7 @@ export default defineConfig(({ mode }) => ({
   },
   test: {
     globals: true,
+    css: { include: [/\.css\?inline/] },
     environment: 'happy-dom',
     include: ['src/**/*.test.{ts,tsx}'],
   },

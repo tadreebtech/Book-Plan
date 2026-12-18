@@ -1,3 +1,5 @@
+import { within } from '@testing-library/dom'
+import userEvent from '@testing-library/user-event'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -86,6 +88,35 @@ describe('Входящие бронирования TG-151', () => {
   function query() {
     return new URL(String(fetchMock.mock.lastCall![0]), 'http://localhost').searchParams
   }
+
+  it('позволяет открыть и закрыть детали с клавиатуры без отмены брони TG-152', async () => {
+    const user = userEvent.setup()
+    await render()
+    const page = within(container)
+    const filters = within(page.getByRole('search', { name: 'Фильтры бронирований' }))
+    expect(filters.getByRole('combobox', { name: 'Ресурс' })).toBeTruthy()
+    expect(filters.getByRole('combobox', { name: 'Статус' })).toBeTruthy()
+    expect(filters.getByLabelText('Дата с')).toBeTruthy()
+    expect(filters.getByLabelText('Дата по')).toBeTruthy()
+    const details = page.getByRole('button', { name: 'Подробнее о бронировании №7' })
+    details.focus()
+    await act(async () => user.keyboard('{Enter}'))
+    const dialog = page.getByRole('dialog', { name: 'Бронирование №7' })
+    expect(dialog.contains(document.activeElement)).toBe(true)
+    const controls = within(dialog)
+    await act(async () => user.tab())
+    expect(document.activeElement).toBe(controls.getByRole('button', { name: 'Отменить бронь' }))
+    await act(async () => user.keyboard('{Enter}'))
+    expect(controls.getByRole('alert').textContent).toContain('Восстановить бронь будет нельзя')
+    expect(controls.getByRole('button', { name: 'Подтвердить отмену' })).toBeTruthy()
+    // Нативный dialog отправляет cancel при нажатии Escape.
+    await act(async () => {
+      dialog.dispatchEvent(new Event('cancel', { cancelable: true }))
+    })
+    expect(page.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(details)
+    expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false)
+  })
 
   it('показывает свои заявки и карточку с контактами и временем Москвы', async () => {
     await render()
