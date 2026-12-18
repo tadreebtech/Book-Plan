@@ -161,62 +161,6 @@
   margin-left: auto;
 }
 
-html:has(.calendar-dialog[open]) {
-  overflow: hidden;
-}
-
-.calendar-dialog {
-  width: min(460px, calc(100% - 32px));
-  max-height: 90dvh;
-  overscroll-behavior: contain;
-  overflow-wrap: anywhere;
-  overflow: auto;
-  padding: clamp(18px, 5vw, 32px);
-  border: none;
-  border-radius: 16px;
-  color: var(--ink);
-  background: var(--surface);
-  box-shadow: 0 24px 60px #10241c26;
-}
-
-.calendar-dialog::backdrop {
-  background: #12281f70;
-}
-
-.calendar-dialog h2 {
-  margin: 8px 0 22px;
-  font-size: 28px;
-}
-
-.calendar-dialog fieldset,
-.calendar-dialog dl {
-  display: grid;
-  min-width: 0;
-  gap: 16px;
-  margin: 0 0 24px;
-  padding: 0;
-  border: 0;
-}
-
-.calendar-dialog dl {
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-
-.calendar-dialog dt {
-  color: var(--muted);
-}
-
-.calendar-dialog dd {
-  margin: 0;
-  font-weight: 500;
-}
-
-.calendar-dialog .manager-actions {
-  justify-content: flex-end;
-}
-
 .calendar-warning {
   background: #fff5d9;
   color: #745021;
@@ -289,18 +233,5 @@ html:has(.calendar-dialog[open]) {
 
   .calendar-panel {
     padding: 10px 6px;
-  }
-
-  .calendar-dialog dl {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
-  }
-
-  .calendar-dialog dd + dt {
-    margin-top: 10px;
-  }
-
-  .calendar-dialog .manager-actions {
-    flex-direction: column-reverse;
   }
 }

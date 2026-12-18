@@ -153,6 +153,7 @@ def provider_booking_list(
     date_to: date | None = None,
     category: str | None = None,
     provider_id: int | None = None,
+    resource_id: int | None = None,
     client_id: int | None = None,
     ordering: str = "-created_at",
     search: str = "",
@@ -174,6 +175,8 @@ def provider_booking_list(
         bookings = bookings.filter(resource__manager=user)
     elif user.role != Role.ADMIN:
         return bookings.none()
+    if resource_id is not None:
+        bookings = bookings.filter(resource_id=resource_id)
     if search:
         bookings = bookings.filter(
             Q(resource__name__icontains=search)

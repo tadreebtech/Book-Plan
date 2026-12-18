@@ -1,0 +1,70 @@
+html:has(.manager-dialog[open]) {
+  overflow: hidden;
+}
+
+.manager-dialog {
+  width: min(460px, calc(100% - 32px));
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  padding: clamp(18px, 5vw, 32px);
+  border: none;
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 24px 60px #10241c26;
+}
+
+.manager-dialog::backdrop {
+  background: #12281f70;
+}
+
+.manager-dialog h2 {
+  margin: 8px 0 22px;
+  font-size: 28px;
+}
+
+.manager-dialog fieldset,
+.manager-dialog dl {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+  margin: 0 0 24px;
+  padding: 0;
+  border: 0;
+}
+
+.manager-dialog dl {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.manager-dialog dt {
+  color: var(--muted);
+}
+
+.manager-dialog dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.manager-dialog .manager-actions {
+  justify-content: flex-end;
+}
+
+@media (max-width: 420px) {
+  .manager-dialog dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .manager-dialog dd + dt {
+    margin-top: 10px;
+  }
+
+  .manager-dialog .manager-actions {
+    flex-direction: column-reverse;
+  }
+}

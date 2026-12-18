@@ -4,10 +4,18 @@ import ResourceFormPage from './ResourceFormPage'
 import ResourceListPage from './ResourceListPage'
 import SchedulePage from './SchedulePage'
 
+const BookingsPage = lazy(() => import('./bookings/BookingsPage'))
 const CalendarPage = lazy(() => import('./calendar/CalendarPage'))
 const BlocksPage = lazy(() => import('./BlocksPage'))
 
 export default function ManagerPage({ pathname }: { pathname: string }) {
+  if (pathname === '/manager/bookings') {
+    return (
+      <Suspense fallback={<ManagerLoading text="Открываем бронирования…" />}>
+        <BookingsPage />
+      </Suspense>
+    )
+  }
   if (pathname === '/manager/calendar') {
     return (
       <Suspense fallback={<ManagerLoading text="Открываем календарь…" />}>

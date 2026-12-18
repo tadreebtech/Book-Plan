@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { DateTime } from 'luxon'
 import { ApiError } from '../../../services/api'
 import { createResourceBlock, deleteResourceBlock } from '../../../services/managerAvailability'
-import { calendarEvents, incomingBooking } from '../../../services/managerCalendar'
-import type { BookingDetails, CalendarEvent } from '../../../services/managerCalendar'
+import { calendarEvents } from '../../../services/managerCalendar'
+import type { CalendarEvent } from '../../../services/managerCalendar'
+import ManagerDialog from '../ManagerDialog'
+import BookingDialog from '../bookings/BookingDialog'
 import type { ManagerResource } from '../resourceTypes'
 import { managerErrorMessage } from '../managerError'
 import { displayTime, inputTime, zone } from './calendarTime'
@@ -18,90 +20,17 @@ interface DialogProps {
   saved: () => void
 }
 
-const statuses = {
-  CONFIRMED: 'Подтверждено',
-  CANCELLED: 'Отменено',
-  COMPLETED: 'Завершено',
-}
-
-function BookingInfo({ id }: { id: number }) {
-  const [booking, setBooking] = useState<BookingDetails>()
-  const [error, setError] = useState('')
-  const [attempt, setAttempt] = useState(0)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    incomingBooking(id, controller.signal).then(
-      (item) => {
-        if (!controller.signal.aborted) setBooking(item)
-      },
-      (failure) => {
-        if (!controller.signal.aborted)
-          setError(
-            failure instanceof ApiError && failure.status === 404
-              ? 'Бронирование больше недоступно.'
-              : managerErrorMessage(failure),
-          )
-      },
-    )
-    return () => controller.abort()
-  }, [id, attempt])
-
-  if (error)
-    return (
-      <div className="manager-notice manager-notice--error" role="alert">
-        <span>{error}</span>
-        <button
-          type="button"
-          onClick={() => {
-            setError('')
-            setAttempt((value) => value + 1)
-          }}
-        >
-          Повторить
-        </button>
-      </div>
-    )
-  if (!booking) return <p role="status">Загружаем бронирование…</p>
-  return (
-    <dl>
-      <dt>Клиент</dt>
-      <dd>{booking.client.name}</dd>
-      <dt>Электронная почта</dt>
-      <dd>{booking.client.email || 'Не указана'}</dd>
-      <dt>Ресурс</dt>
-      <dd>{booking.resource.name}</dd>
-      <dt>Начало</dt>
-      <dd>{displayTime(booking.period.start_at)}</dd>
-      <dt>Окончание</dt>
-      <dd>{displayTime(booking.period.end_at)}</dd>
-      <dt>Статус</dt>
-      <dd>{statuses[booking.status]}</dd>
-      <dt>Гостей</dt>
-      <dd>{booking.guests}</dd>
-      <dt>Создано</dt>
-      <dd>{displayTime(booking.created_at)}</dd>
-    </dl>
-  )
-}
-
 export default function CalendarDialog({ selection, resources, close, saved }: DialogProps) {
-  const dialog = useRef<HTMLDialogElement>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [warning, setWarning] = useState('')
-  const booking = selection.type === 'booking'
   const deleting = selection.type === 'block'
 
-  useEffect(() => {
-    const element = dialog.current!
-    element.showModal()
-    return () => element.close()
-  }, [])
+  if (selection.type === 'booking') return <BookingDialog id={selection.id} close={close} />
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy || booking) return
+    if (busy || selection.type === 'booking') return
     const fields = new FormData(event.currentTarget)
     setBusy(true)
     setError('')
@@ -155,23 +84,11 @@ export default function CalendarDialog({ selection, resources, close, saved }: D
   }
 
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="calendar-dialog-title"
-      className="calendar-dialog"
-      onCancel={(event) => {
-        event.preventDefault()
-        if (!busy) close()
-      }}
+    <ManagerDialog
+      busy={busy}
+      close={close}
+      title={deleting ? 'Удалить блокировку?' : 'Новая блокировка'}
     >
-      <p className="eyebrow">Московское время</p>
-      <h2 id="calendar-dialog-title">
-        {booking
-          ? `Бронирование №${selection.id}`
-          : deleting
-            ? 'Удалить блокировку?'
-            : 'Новая блокировка'}
-      </h2>
       <form
         onSubmit={submit}
         onChange={() => {
@@ -179,9 +96,7 @@ export default function CalendarDialog({ selection, resources, close, saved }: D
           setError('')
         }}
       >
-        {booking ? (
-          <BookingInfo id={selection.id} />
-        ) : deleting ? (
+        {deleting ? (
           <dl>
             <dt>Ресурс</dt>
             <dd>{selection.resource_name}</dd>
@@ -246,21 +161,19 @@ export default function CalendarDialog({ selection, resources, close, saved }: D
             disabled={busy}
             onClick={close}
           >
-            {booking ? 'Закрыть' : 'Отмена'}
+            Отмена
           </button>
-          {!booking && (
-            <button className="manager-button" type="submit" disabled={busy}>
-              {busy
-                ? 'Выполняем…'
-                : deleting
-                  ? 'Удалить'
-                  : warning
-                    ? 'Всё равно создать'
-                    : 'Создать блокировку'}
-            </button>
-          )}
+          <button className="manager-button" type="submit" disabled={busy}>
+            {busy
+              ? 'Выполняем…'
+              : deleting
+                ? 'Удалить'
+                : warning
+                  ? 'Всё равно создать'
+                  : 'Создать блокировку'}
+          </button>
         </div>
       </form>
-    </dialog>
+    </ManagerDialog>
   )
 }

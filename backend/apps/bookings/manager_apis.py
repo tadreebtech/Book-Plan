@@ -9,7 +9,12 @@ from apps.bookings.apis import BookingDetailApi, BookingListApi, ProviderListing
 from apps.bookings.models import Category, Resource
 from apps.bookings.permissions import IsResourceManager
 from apps.bookings.selectors import booking_get, provider_booking_list, resource_get, resource_list
-from apps.bookings.services import resource_create, resource_delete, resource_update
+from apps.bookings.services import (
+    manager_booking_cancel,
+    resource_create,
+    resource_delete,
+    resource_update,
+)
 from apps.common.apis import parse_object_id
 from apps.common.pagination import MAX_DB_ID, PaginationInputSerializer, paginated_response_data
 
@@ -165,6 +170,7 @@ class ProviderBookingListApi(APIView):
     class InputSerializer(BookingListApi.InputSerializer):
         """Класс, проверяющий фильтры входящих броней"""
 
+        resource_id = serializers.IntegerField(min_value=1, max_value=MAX_DB_ID, required=False)
         search = serializers.CharField(allow_blank=True, max_length=255, default="")
 
     class OutputSerializer(BookingListApi.OutputSerializer):
@@ -179,6 +185,7 @@ class ProviderBookingListApi(APIView):
         bookings = provider_booking_list(
             user=request.user,
             provider_id=params.get("provider"),
+            resource_id=params.get("resource_id"),
             client_id=params.get("client"),
             status=params.get("status"),
             date_from=params.get("date_from"),
@@ -213,3 +220,13 @@ class ProviderBookingDetailApi(APIView):
             raise NotFound()
         self.check_object_permissions(request, booking)
         return Response(self.OutputSerializer(booking).data)
+
+
+class ProviderBookingCancelApi(APIView):
+    """Отмена входящей брони менеджером назначенного ему ресурса."""
+
+    permission_classes = [IsManagerRole]
+
+    def post(self, request: Request, booking_id: str) -> Response:
+        booking = manager_booking_cancel(actor=request.user, booking_id=parse_object_id(booking_id))
+        return Response(ProviderBookingDetailApi.OutputSerializer(booking).data)
