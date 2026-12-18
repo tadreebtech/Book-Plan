@@ -65,7 +65,7 @@ describe('Форма ресурса: TG-161', () => {
       if (options?.method === 'POST' || options?.method === 'PATCH') {
         return response(item, options.method === 'POST' ? 201 : 200)
       }
-      if (url.startsWith('/api/v1/provider/listings/'))
+      if (url === '/api/v1/manager/resources/?page_size=1')
         return response({ count: 0, page: 1, page_size: 1, results: [] })
       if (url === `/api/v1/manager/resources/${item.id}/`) return response(item)
       return response({ code: 'NOT_FOUND' }, 404)
@@ -292,7 +292,7 @@ describe('Форма ресурса: TG-161', () => {
 
     expect(container.querySelector('#resource-category')).toBeInstanceOf(HTMLInputElement)
     expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual([
-      '/api/v1/provider/listings/?page_size=1',
+      '/api/v1/manager/resources/?page_size=1',
     ])
   })
 
