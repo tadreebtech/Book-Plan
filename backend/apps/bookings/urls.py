@@ -106,7 +106,7 @@ urlpatterns = [
     ),
     path(
         "manager/resources/<str:resource_id>/blocks/",
-        availability_apis.BlockCreateApi.as_view(),
+        availability_apis.ResourceBlocksApi.as_view(),
         name="manager-resource-block-create",
     ),
     path(

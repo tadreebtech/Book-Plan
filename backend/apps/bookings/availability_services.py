@@ -1,6 +1,7 @@
 from datetime import datetime, time
 
 from django.db import transaction
+from django.db.models import QuerySet
 from django.utils import timezone
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
@@ -70,6 +71,13 @@ def availability_schedule_replace(
 
     resource.availability_rules.all().delete()
     return AvailabilityRule.objects.bulk_create(new_rules)
+
+
+def availability_block_list(*, actor: User, resource_id: int) -> QuerySet[BlockedInterval]:
+    """Возвращает только незавершённые блокировки выбранного ресурса владельца."""
+
+    resource = _owned_resource(actor=actor, resource_id=resource_id)
+    return resource.blocked_intervals.filter(resource__manager=actor, end_at__gt=timezone.now())
 
 
 @transaction.atomic

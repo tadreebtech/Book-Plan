@@ -1,6 +1,8 @@
 from datetime import datetime
 
 from django.utils import timezone
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import never_cache
 from rest_framework import serializers, status
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -10,11 +12,12 @@ from apps.accounts.permissions import IsManagerRole
 from apps.bookings.availability_services import (
     availability_block_create,
     availability_block_delete,
+    availability_block_list,
     availability_schedule_get,
     availability_schedule_replace,
 )
 from apps.bookings.models import Weekday
-from apps.common.pagination import MAX_DB_ID
+from apps.common.pagination import MAX_DB_ID, PaginationInputSerializer, paginated_response_data
 
 
 class ResourceIdSerializer(serializers.Serializer):
@@ -78,8 +81,9 @@ class OffsetDateTimeField(serializers.DateTimeField):
         return super().enforce_timezone(value)
 
 
-class BlockCreateApi(APIView):
-    """Создаёт разовый интервал недоступности ресурса."""
+@method_decorator(never_cache, name="dispatch")
+class ResourceBlocksApi(APIView):
+    """Показывает и создаёт блокировки ресурса текущего менеджера."""
 
     permission_classes = [IsManagerRole]
 
@@ -91,9 +95,23 @@ class BlockCreateApi(APIView):
         reason = serializers.CharField(required=False, allow_blank=True, default="")
 
     class OutputSerializer(InputSerializer):
-        """Возвращает созданную блокировку с её идентификатором."""
+        """Возвращает блокировку с её идентификатором."""
 
         id = serializers.IntegerField(read_only=True)
+
+    def get(self, request: Request, resource_id: str) -> Response:
+        """Возвращает страницу текущих и будущих блокировок без клиентских данных."""
+
+        ids = ResourceIdSerializer(data={"resource_id": resource_id})
+        ids.is_valid(raise_exception=True)
+        page = PaginationInputSerializer(data=request.query_params)
+        page.is_valid(raise_exception=True)
+        blocks = availability_block_list(actor=request.user, **ids.validated_data)
+        return Response(
+            paginated_response_data(
+                queryset=blocks, serializer_class=self.OutputSerializer, **page.validated_data
+            )
+        )
 
     def post(self, request: Request, resource_id: str) -> Response:
         """Создаёт блокировку для ресурса владельца."""
