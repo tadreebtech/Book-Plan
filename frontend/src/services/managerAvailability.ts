@@ -42,3 +42,22 @@ export async function saveResourceSchedule(
   })
   return readRules(data)
 }
+
+export interface BlockInput {
+  start_at: string
+  end_at: string
+  reason: string
+}
+
+export function createResourceBlock(resourceId: number, input: BlockInput) {
+  return apiRequest<BlockInput & { id: number }>(`/manager/resources/${resourceId}/blocks/`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export function deleteResourceBlock(resourceId: number, blockId: number) {
+  return apiRequest<void>(`/manager/resources/${resourceId}/blocks/${blockId}/`, {
+    method: 'DELETE',
+  })
+}

@@ -1,8 +1,19 @@
+import { lazy, Suspense } from 'react'
+import { ManagerLoading } from './ManagerAccess'
 import ResourceFormPage from './ResourceFormPage'
 import ResourceListPage from './ResourceListPage'
 import SchedulePage from './SchedulePage'
 
+const CalendarPage = lazy(() => import('./calendar/CalendarPage'))
+
 export default function ManagerPage({ pathname }: { pathname: string }) {
+  if (pathname === '/manager/calendar') {
+    return (
+      <Suspense fallback={<ManagerLoading text="Открываем календарь…" />}>
+        <CalendarPage />
+      </Suspense>
+    )
+  }
   if (pathname === '/manager/resources') return <ResourceListPage />
   if (pathname === '/manager/resources/new') return <ResourceFormPage resourceId={null} />
 
