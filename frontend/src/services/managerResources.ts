@@ -1,4 +1,5 @@
 import {
+  isPrice,
   MODERATION_LABELS,
   RESOURCE_KIND_LABELS,
   type ManagerResource,
@@ -12,6 +13,7 @@ function validResource(item: ManagerResource): boolean {
     item.id > 0 &&
     typeof item.name === 'string' &&
     item.name.trim().length > 0 &&
+    typeof item.address === 'string' &&
     typeof item.kind === 'string' &&
     Object.hasOwn(RESOURCE_KIND_LABELS, item.kind) &&
     typeof item.moderation_status === 'string' &&
@@ -23,8 +25,7 @@ function validResource(item: ManagerResource): boolean {
     item.capacity > 0 &&
     (item.category === null || (Number.isSafeInteger(item.category) && item.category > 0)) &&
     (item.category_name == null || typeof item.category_name === 'string') &&
-    (item.price === null ||
-      (typeof item.price === 'string' && /^\d+(?:\.\d{1,2})?$/.test(item.price)))
+    isPrice(item.price)
   )
 }
 

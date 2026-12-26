@@ -10,6 +10,7 @@ export function resource(fields: Partial<ManagerResource> = {}): ManagerResource
   return {
     id: 1,
     name: 'Аудитория 101',
+    address: '',
     kind: 'UNIVERSITY_ROOM',
     category: 1,
     price: '1200.50',

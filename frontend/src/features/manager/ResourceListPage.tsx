@@ -250,6 +250,9 @@ export default function ResourceListPage(): ReactElement {
                       </span>
                     </div>
                     <h2 id={`resource-${resource.id}`}>{resource.name}</h2>
+                    {resource.address && (
+                      <p className="resource-card__address">{resource.address}</p>
+                    )}
                     <dl className="resource-details">
                       <div>
                         <dt>Категория</dt>

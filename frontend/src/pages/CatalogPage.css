@@ -1,15 +1,33 @@
 .catalog {
   background: var(--page);
-  padding-block: clamp(32px, 5vw, 56px);
+  padding-block: clamp(24px, 3vw, 36px) clamp(32px, 5vw, 56px);
+}
+
+.catalog :is(h1, h2) {
+  font-family: var(--sans);
+}
+
+.catalog__back {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding-block: 2px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+@media (hover: hover) {
+  .catalog__back:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 
 .catalog__title {
   margin: 0;
   font-size: clamp(30px, 4vw, 42px);
-  font-weight: 500;
-  letter-spacing: -0.03em;
+  font-weight: 400;
   line-height: 1.15;
-  color: var(--ink);
 }
 
 .catalog__lead {
@@ -18,11 +36,44 @@
   color: var(--muted);
 }
 
+.catalog__results-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-top: 28px;
+}
+
+.catalog__results-head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.catalog__results-head p {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.catalog__state {
+  margin-top: 28px;
+}
+
 .catalog__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--grid-gap);
   margin-top: 20px;
+}
+
+.catalog-search + .catalog__grid {
+  margin-top: 28px;
+}
+
+/* Спокойные рамки кнопок на странице; диалоги сохраняют общий стиль. */
+.catalog :is(.catalog-search, .catalog__grid, .catalog__state, .account-pagination) .btn--ghost {
+  border-color: var(--border-strong);
 }
 
 @media (max-width: 1024px) {

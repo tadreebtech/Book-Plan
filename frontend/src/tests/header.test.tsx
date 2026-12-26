@@ -2,6 +2,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Header from '../components/layout/Header'
+import { NAV_LINKS } from '../data/navigation'
 
 describe('Мобильная навигация', () => {
   let root: ReturnType<typeof createRoot>
@@ -60,6 +61,20 @@ describe('Мобильная навигация', () => {
       document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
     })
     expectClosed()
+  })
+
+  it('в каталоге оставляет только его ссылку, а на других страницах все', async () => {
+    const hrefs = (selector: string) =>
+      [...container.querySelectorAll<HTMLAnchorElement>(selector)].map((link) => link.hash)
+    for (const hash of ['#catalog', '#catalog?category=HOTEL_ROOM']) {
+      await act(async () => root.render(<Header hash={hash} />))
+      expect(hrefs('.nav a')).toEqual(['#catalog'])
+      expect(hrefs('.mobile-nav a')).toEqual(['#catalog'])
+    }
+    await act(async () => root.render(<Header hash="#my-bookings" />))
+    const all = NAV_LINKS.map(({ href }) => href)
+    expect(hrefs('.nav a')).toEqual(all)
+    expect(hrefs('.mobile-nav a')).toEqual(all)
   })
 
   it('закрывает меню при переходе по истории', async () => {

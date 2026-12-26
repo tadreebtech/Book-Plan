@@ -54,6 +54,38 @@ describe('Клиентский API', () => {
       searchListings(new URLSearchParams(), new AbortController().signal),
     ).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
   })
+  it('принимает цену только как десятичную строку или null', async () => {
+    const listing = {
+      id: 7,
+      title: 'Зал',
+      address: '',
+      category: 'UNIVERSITY_ROOM',
+      capacity: 8,
+    }
+    const search = (price: unknown) => {
+      vi.stubGlobal('fetch', async () =>
+        response({ page: 1, page_size: 12, count: 1, results: [{ ...listing, price }] }),
+      )
+      return searchListings(new URLSearchParams(), new AbortController().signal)
+    }
+    for (const price of [null, '0.00', '1200.50'])
+      await expect(search(price)).resolves.toMatchObject({ results: [{ price }] })
+    for (const price of [undefined, 1200.5, '', '-1.00', '1,50', '1.005'])
+      await expect(search(price)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+  })
+  it('принимает адрес только строкой, в том числе пустой', async () => {
+    const listing = { id: 7, title: 'Зал', category: 'UNIVERSITY_ROOM', capacity: 8, price: null }
+    const search = (address: unknown) => {
+      vi.stubGlobal('fetch', async () =>
+        response({ page: 1, page_size: 12, count: 1, results: [{ ...listing, address }] }),
+      )
+      return searchListings(new URLSearchParams(), new AbortController().signal)
+    }
+    for (const address of ['', 'Корпус М'])
+      await expect(search(address)).resolves.toMatchObject({ results: [{ address }] })
+    for (const address of [undefined, null, 5, ['Корпус М']])
+      await expect(search(address)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+  })
   it('не подменяет ошибочный список броней пустым', async () => {
     vi.stubGlobal('fetch', async () => response([{}]))
     await expect(myBookings(new AbortController().signal)).rejects.toMatchObject({

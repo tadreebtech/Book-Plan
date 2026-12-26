@@ -120,40 +120,7 @@
   padding-right: 8px;
 }
 
-.catalog-search {
-  margin-block: 24px;
-  grid-template-columns: minmax(0, 2fr) minmax(200px, 1fr) auto;
-  padding: var(--panel-padding);
-  border-radius: var(--card-radius);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  align-items: end;
-}
-
-@media (min-width: 851px) {
-  .catalog-search:has(.btn--ghost) {
-    grid-template-columns: minmax(0, 2fr) minmax(200px, 1fr) auto auto;
-  }
-}
-
-.catalog-card__body .eyebrow {
-  margin-bottom: 10px;
-}
-
-@media (max-width: 850px) {
-  .catalog-search {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 541px) and (max-width: 850px) {
-  .catalog-search button:last-child {
-    grid-column: 1 / -1;
-  }
-}
-
 @media (max-width: 540px) {
-  .catalog-search,
   .account-pair {
     grid-template-columns: minmax(0, 1fr);
   }

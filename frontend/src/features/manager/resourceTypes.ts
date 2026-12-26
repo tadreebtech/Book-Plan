@@ -4,6 +4,7 @@ type ModerationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'HIDDEN'
 export interface ManagerResource {
   id: number
   name: string
+  address: string
   kind: ResourceKind
   category: number | null
   category_name?: string | null
@@ -21,6 +22,7 @@ export interface ManagerResource {
 export interface ResourceInput {
   kind: ResourceKind
   name: string
+  address?: string
   category: number
   price: string
   capacity: number
@@ -37,6 +39,11 @@ export const MODERATION_LABELS: Record<ModerationStatus, string> = {
   APPROVED: 'Одобрен',
   REJECTED: 'Отклонён',
   HIDDEN: 'Скрыт модератором',
+}
+
+/** Функция, проверяющая цену в ответе API: десятичная строка или null */
+export function isPrice(value: unknown): value is string | null {
+  return value === null || (typeof value === 'string' && /^\d+(?:\.\d{1,2})?$/.test(value))
 }
 
 /** Функция, форматирующая цену без предположения о валюте ресурса */
