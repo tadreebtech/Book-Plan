@@ -63,18 +63,19 @@ describe('Мобильная навигация', () => {
     expectClosed()
   })
 
-  it('в каталоге оставляет только его ссылку, а на других страницах все', async () => {
-    const hrefs = (selector: string) =>
-      [...container.querySelectorAll<HTMLAnchorElement>(selector)].map((link) => link.hash)
-    for (const hash of ['#catalog', '#catalog?category=HOTEL_ROOM']) {
-      await act(async () => root.render(<Header hash={hash} />))
-      expect(hrefs('.nav a')).toEqual(['#catalog'])
-      expect(hrefs('.mobile-nav a')).toEqual(['#catalog'])
-    }
-    await act(async () => root.render(<Header hash="#my-bookings" />))
+  it('показывает все ссылки и отмечает «Каталог» текущей страницей в каталоге', async () => {
+    const links = (selector: string) => [...container.querySelectorAll<HTMLAnchorElement>(selector)]
     const all = NAV_LINKS.map(({ href }) => href)
-    expect(hrefs('.nav a')).toEqual(all)
-    expect(hrefs('.mobile-nav a')).toEqual(all)
+    for (const hash of ['#catalog', '#catalog?category=HOTEL_ROOM', '#my-bookings']) {
+      await act(async () => root.render(<Header hash={hash} />))
+      for (const selector of ['.nav a', '.mobile-nav a']) {
+        expect(links(selector).map((link) => link.hash)).toEqual(all)
+        const current = links(selector).filter((link) => link.hasAttribute('aria-current'))
+        expect(
+          current.map((link) => [link.textContent, link.getAttribute('aria-current')]),
+        ).toEqual(hash === '#my-bookings' ? [] : [['Каталог', 'page']])
+      }
+    }
   })
 
   it('закрывает меню при переходе по истории', async () => {

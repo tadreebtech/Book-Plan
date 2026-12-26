@@ -77,9 +77,7 @@ export default function Header({ hash, auth }: { hash: string; auth?: SessionCon
   }, [isMenuOpen])
 
   function navigation(mobile: boolean) {
-    // В каталоге не отвлекаем ссылками на разделы главной.
-    const links = isCatalog ? NAV_LINKS.filter(({ href }) => href === '#catalog') : NAV_LINKS
-    return links.map(({ href, label }) => (
+    return NAV_LINKS.map(({ href, label }) => (
       <a
         key={href}
         href={href}
