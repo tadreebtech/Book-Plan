@@ -115,6 +115,8 @@ class Resource(BaseModel):
 
     kind = models.CharField(max_length=32, choices=ResourceKind.choices)
     name = models.CharField(max_length=255)
+    # db_default нужен при откате кода без отката миграций: старый код не передаёт адрес
+    address = models.CharField(max_length=255, blank=True, default="", db_default="")
     capacity = models.PositiveIntegerField()
     price = models.DecimalField(
         max_digits=12,

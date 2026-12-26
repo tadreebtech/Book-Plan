@@ -1,12 +1,14 @@
 import { ApiError, apiRequest, readPage, type ApiPage } from './api'
-import { RESOURCE_KIND_LABELS, type ResourceKind } from '../features/manager/resourceTypes'
+import { isPrice, RESOURCE_KIND_LABELS, type ResourceKind } from '../features/manager/resourceTypes'
 import { statuses } from '../features/manager/bookings/statuses'
 
 export interface Listing {
   id: number
   title: string
+  address: string
   category: ResourceKind
   capacity: number
+  price: string | null
 }
 
 interface BookingInput {
@@ -50,8 +52,10 @@ export async function searchListings(filters: URLSearchParams, signal: AbortSign
     (item) =>
       positive(item?.id) &&
       typeof item.title === 'string' &&
+      typeof item.address === 'string' &&
       isResourceKind(item.category) &&
-      positive(item.capacity),
+      positive(item.capacity) &&
+      isPrice(item.price),
   )
 }
 

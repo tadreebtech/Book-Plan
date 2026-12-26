@@ -20,6 +20,7 @@ from apps.bookings.models import (
 pytestmark = pytest.mark.django_db
 
 RESOURCES_URL = "/api/v1/manager/resources/"
+ADDRESS = "Корпус М · улица Мира, 19 · 3 этаж"
 
 
 @pytest.fixture
@@ -46,6 +47,7 @@ def payload() -> dict:
     return {
         "kind": ResourceKind.UNIVERSITY_ROOM,
         "name": "  Meeting room  ",
+        "address": f"  {ADDRESS}  ",
         "category": category.pk,
         "price": "1200.50",
         "capacity": 10,
@@ -74,6 +76,7 @@ def test_manager_creates_reads_and_updates_resource(
     data = created.json()
     assert data["manager"] == manager.pk
     assert data["name"] == "Meeting room"
+    assert data["address"] == ADDRESS
     assert data["category"] == payload["category"]
     assert data["category_name"] == "Rooms"
     assert data["price"] == payload["price"]
@@ -97,6 +100,60 @@ def test_manager_creates_reads_and_updates_resource(
     }
     assert updated.json() == expected
     assert manager_client.get(url).json() == expected
+
+
+@pytest.mark.parametrize("request_format", ["json", "multipart"])
+@pytest.mark.parametrize("address", [None, "", "   "])
+def test_manager_creates_resource_without_address(
+    manager_client: APIClient, payload: dict, address: str | None, request_format: str
+) -> None:
+    """Функция, проверяющая пустой адрес при создании без него или с пустой строкой"""
+
+    del payload["address"]
+    if address is not None:
+        payload["address"] = address
+
+    response = manager_client.post(RESOURCES_URL, payload, format=request_format)
+
+    assert response.status_code == 201
+    assert response.json()["address"] == ""
+    assert Resource.objects.get(pk=response.json()["id"]).address == ""
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("  Новый адрес  ", "Новый адрес"),
+        ("x" * 255, "x" * 255),
+        (f" {'x' * 255} ", "x" * 255),
+        ("", ""),
+        ("   ", ""),
+    ],
+)
+def test_manager_updates_and_clears_address(
+    manager_client: APIClient,
+    manager: User,
+    listing_factory: Callable[..., Resource],
+    value: str,
+    expected: str,
+) -> None:
+    """Функция, проверяющая изменение, обрезку пробелов и очистку адреса"""
+
+    resource = listing_factory(manager=manager, address=ADDRESS)
+    url = f"{RESOURCES_URL}{resource.pk}/"
+
+    unchanged = manager_client.patch(url, {"capacity": 5}, format="json")
+    assert unchanged.status_code == 200
+    assert unchanged.json()["address"] == ADDRESS
+
+    response = manager_client.patch(url, {"address": value}, format="json")
+
+    assert response.status_code == 200
+    assert response.json()["address"] == expected
+    assert manager_client.get(url).json()["address"] == expected
+    assert manager_client.get(RESOURCES_URL).json()["results"][0]["address"] == expected
+    resource.refresh_from_db()
+    assert resource.address == expected
 
 
 def test_list_shows_only_owned_resources(
@@ -186,6 +243,13 @@ def test_create_requires_all_fields(manager_client: APIClient) -> None:
         ("name", "x" * 256),
         ("name", 123),
         ("name", None),
+        ("address", "x" * 256),
+        ("address", 123),
+        ("address", 1.5),
+        ("address", True),
+        ("address", ["Room"]),
+        ("address", {"street": "Mira"}),
+        ("address", None),
         ("category", None),
         ("category", 0),
         ("category", True),

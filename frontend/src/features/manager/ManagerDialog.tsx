@@ -7,9 +7,19 @@ interface DialogProps {
   busy: boolean
   close: () => void
   children: ReactNode
+  className?: string
+  /** Заменяет пометку о времени над заголовком. */
+  header?: ReactNode
 }
 
-export default function ManagerDialog({ title, busy, close, children }: DialogProps) {
+export default function ManagerDialog({
+  title,
+  busy,
+  close,
+  children,
+  className,
+  header,
+}: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
     const element = dialog.current!
@@ -31,13 +41,13 @@ export default function ManagerDialog({ title, busy, close, children }: DialogPr
     <dialog
       ref={dialog}
       aria-labelledby="manager-dialog-title"
-      className="manager-dialog"
+      className={className ? 'manager-dialog ' + className : 'manager-dialog'}
       onCancel={(event) => {
         event.preventDefault()
         if (!busy) close()
       }}
     >
-      <p className="eyebrow">Московское время</p>
+      {header ?? <p className="eyebrow">Московское время</p>}
       <h2 id="manager-dialog-title">{title}</h2>
       {children}
     </dialog>

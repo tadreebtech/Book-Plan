@@ -3,6 +3,7 @@ from datetime import datetime
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.db.models.deletion import ProtectedError
 
 from apps.accounts.models import Role, User
@@ -23,6 +24,21 @@ def test_manager_can_manage_multiple_resources(kind: str, resource_manager: User
     second.save()
 
     assert set(resource_manager.managed_resources.all()) == {resource, second}
+
+
+def test_database_fills_address_for_insert_without_it() -> None:
+    """Функция, проверяющая вставку ресурса кодом, который ещё не знает о поле адреса"""
+
+    assert Resource().address == ""
+
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "INSERT INTO bookings_resource (created_at, updated_at, kind, name, capacity,"
+            " is_active, status, moderation_status, rejection_reason)"
+            " VALUES (now(), now(), 'HOTEL_ROOM', 'Room', 2, true, 'ACTIVE', 'PENDING', '')"
+        )
+
+    assert Resource.objects.get().address == ""
 
 
 @pytest.mark.parametrize("role", [Role.CLIENT, Role.ADMIN])

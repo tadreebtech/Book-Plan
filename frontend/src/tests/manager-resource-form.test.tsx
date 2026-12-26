@@ -184,6 +184,94 @@ describe('Форма ресурса', () => {
     expect(saved).toHaveBeenCalledExactlyOnceWith('updated')
   })
 
+  const sent = (method: string) =>
+    JSON.parse(String(fetchMock.mock.calls.find(([, init]) => init?.method === method)![1]?.body))
+
+  it('ставит необязательный адрес после названия и передаёт его при создании', async () => {
+    serve()
+    await renderForm()
+    const fields = [...container.querySelectorAll('.resource-form__fields [id^="resource-"]')]
+      .filter((element) => element.matches('input, select'))
+      .map((element) => element.id)
+    expect(fields.slice(0, 2)).toEqual(['resource-name', 'resource-address'])
+    const address = container.querySelector<HTMLInputElement>('#resource-address')!
+    expect(address.required).toBe(false)
+    expect(address.maxLength).toBe(255)
+    expect(document.getElementById('resource-address-hint')?.textContent).toContain('Необязательно')
+    await fillValid()
+    await change('address', '  Корпус М, 3 этаж  ')
+
+    await submit()
+
+    expect(sent('POST').address).toBe('Корпус М, 3 этаж')
+  })
+
+  it.each([
+    ['изменяет', 'Корпус Э', 'Корпус Э'],
+    ['очищает', '', ''],
+  ])('%s адрес отдельным PATCH', async (_, value, expected) => {
+    serve({ ...existing, address: 'Корпус М' })
+    await renderForm(12)
+    expect(container.querySelector<HTMLInputElement>('#resource-address')?.value).toBe('Корпус М')
+    await change('address', value)
+
+    await submit()
+
+    expect(sent('PATCH')).toEqual({ address: expected })
+    expect(saved).toHaveBeenCalledExactlyOnceWith('updated')
+  })
+
+  it('не передаёт неизменённый адрес при редактировании', async () => {
+    serve({ ...existing, address: 'Корпус М' })
+    await renderForm(12)
+    await change('capacity', '31')
+
+    await submit()
+
+    expect(sent('PATCH')).toEqual({ capacity: 31 })
+  })
+
+  it('не отправляет слишком длинный адрес', async () => {
+    serve()
+    await renderForm()
+    await fillValid()
+    await change('address', 'а'.repeat(256))
+
+    await submit()
+
+    expect(container.querySelector('#resource-address-error')?.textContent).toContain('255')
+    expect(document.activeElement?.id).toBe('resource-address')
+    expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false)
+  })
+
+  it('показывает ошибку backend под полем адреса', async () => {
+    serve()
+    const normalFetch = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((input, options) =>
+      options?.method === 'POST'
+        ? Promise.resolve(
+            response({ code: 'VALIDATION_ERROR', details: { address: ['Проверьте адрес.'] } }, 400),
+          )
+        : normalFetch(input, options),
+    )
+    await renderForm()
+    await fillValid()
+
+    await submit()
+
+    expect(container.querySelector('#resource-address-error')?.textContent).toBe('Проверьте адрес.')
+    expect(document.activeElement?.id).toBe('resource-address')
+  })
+
+  it.each([undefined, null, 5])('не принимает карточку с адресом %s', async (address) => {
+    serve({ ...existing, address: address as unknown as string })
+
+    await renderForm(12)
+
+    expect(container.querySelector('form')).toBeNull()
+    expect(container.textContent).toContain('Не удалось открыть ресурс')
+  })
+
   it('не подтверждает сохранение, если сервер вернул другой ресурс', async () => {
     serve()
     await renderForm(existing.id)

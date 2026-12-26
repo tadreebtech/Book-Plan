@@ -8,7 +8,14 @@ import { destination } from '../features/auth/destination'
 import { managerSession, response } from './apiFixtures'
 
 const client = { id: 20, username: 'anna', role: 'CLIENT' } as const
-const listing = { id: 5, title: 'Малый зал', capacity: 8, category: 'UNIVERSITY_ROOM' }
+const listing = {
+  id: 5,
+  title: 'Малый зал',
+  address: 'Корпус М · улица Мира, 19 · 3 этаж',
+  capacity: 8,
+  category: 'UNIVERSITY_ROOM',
+  price: '1200.50',
+}
 const booking = {
   id: 9,
   resource: 5,
@@ -130,12 +137,99 @@ describe('Сценарии клиента и поставщика', () => {
 
   it('сохраняет фильтр категории при поиске и передаёт его в API', async () => {
     await render('/#catalog?category=UNIVERSITY_ROOM')
-    await enter('Название', 'Малый зал')
+    await enter('Поиск', 'Малый зал')
     await click('Найти')
     expect(new URLSearchParams(location.hash.split('?')[1]).get('search')).toBe('Малый зал')
     const url = new URL(String(api.mock.lastCall?.[0]), location.origin)
     expect(url.searchParams.get('category')).toBe('UNIVERSITY_ROOM')
     expect(url.searchParams.get('search')).toBe('Малый зал')
+  })
+
+  it('показывает заголовок категории и ссылку назад только в выбранной категории', async () => {
+    await render('/#catalog?category=UNIVERSITY_ROOM')
+    const main = within(container.querySelector('main')!)
+    expect(main.getByRole('heading', { level: 1 }).textContent).toBe('Аудитории')
+    expect(main.getByText(/переговорные помещения/)).toBeTruthy()
+    expect(main.getByRole('link', { name: 'Каталог' }).getAttribute('href')).toBe('#catalog')
+    expect(main.getByRole('heading', { level: 2 }).textContent).toBe('Доступные варианты')
+    expect(main.getByRole('heading', { level: 3 }).textContent).toBe('Малый зал')
+    expect(main.queryByText('Помещение университета')).toBeNull()
+
+    await act(async () => {
+      window.history.replaceState({}, '', '/#catalog?category=OTHER')
+      window.dispatchEvent(new Event('hashchange'))
+    })
+    const mixed = within(container.querySelector('main')!)
+    expect(mixed.getByRole('heading', { level: 1 }).textContent).toBe('Место для ваших планов')
+    expect(mixed.queryByRole('link', { name: 'Каталог' })).toBeNull()
+    expect(mixed.getByText('Помещение университета')).toBeTruthy()
+  })
+
+  it('раскрывает фильтры и сохраняет категорию при поиске с закрытой панелью', async () => {
+    await render('/#catalog')
+    const toggle = screen.getByRole('button', { name: 'Фильтры' })
+    const panel = document.getElementById(toggle.getAttribute('aria-controls')!)!
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(panel.hidden).toBe(true)
+    expect(screen.queryByRole('combobox', { name: 'Категория' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Сбросить' })).toBeNull()
+
+    await click('Фильтры')
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(panel.hidden).toBe(false)
+    await act(async () =>
+      user.selectOptions(screen.getByRole('combobox', { name: 'Категория' }), 'HOTEL_ROOM'),
+    )
+    await click('Применить')
+    expect(location.hash).toBe('#catalog?category=HOTEL_ROOM')
+
+    // После перехода панель снова закрыта, а Enter отправляет поиск вместе с категорией.
+    expect(screen.getByRole('button', { name: 'Фильтры', expanded: false })).toBeTruthy()
+    await act(async () => user.type(screen.getByLabelText('Поиск'), 'Нева{Enter}'))
+    const filters = new URLSearchParams(location.hash.split('?')[1])
+    expect(Object.fromEntries(filters)).toEqual({ category: 'HOTEL_ROOM', search: 'Нева' })
+    await click('Фильтры')
+    expect(screen.getByRole('link', { name: 'Сбросить' }).getAttribute('href')).toBe('#catalog')
+  })
+
+  it('открывает по «Подробнее» сведения о ресурсе и поясняет часовой пояс дат', async () => {
+    await render('/#catalog')
+    await click('Подробнее: «Малый зал»')
+    const dialog = screen.getByRole('dialog', { name: 'Малый зал' })
+    expect(dialog.textContent).toContain(
+      'Помещение университета · до\u00a08\u00a0участников · 1\u00a0200,50',
+    )
+    for (const label of ['Начало', 'Окончание']) {
+      const id = screen.getByLabelText(label).getAttribute('aria-describedby')!
+      expect(document.getElementById(id)?.textContent).toBe('Московское время')
+    }
+    expect(document.activeElement).toBe(screen.getByLabelText('Начало'))
+  })
+
+  it('показывает адрес на карточке и в диалоге только когда он задан', async () => {
+    api.mockResolvedValueOnce(response({ user: client })).mockResolvedValueOnce(
+      response({
+        count: 2,
+        page: 1,
+        page_size: 12,
+        results: [listing, { ...listing, id: 6, title: 'Зал без адреса', address: '' }],
+      }),
+    )
+    await render('/#catalog')
+    const [withAddress, without] = [...container.querySelectorAll<HTMLElement>('.catalog-card')]
+    expect(withAddress.querySelector('h3')?.nextElementSibling?.textContent).toBe(listing.address)
+    expect(without.querySelector('h3')?.nextElementSibling?.textContent).toContain('участников')
+    for (const card of [withAddress, without])
+      expect(card.querySelectorAll('a, button')).toHaveLength(1)
+
+    await click('Подробнее: «Малый зал»')
+    expect(within(screen.getByRole('dialog')).getByText(listing.address)).toBeTruthy()
+    await click('Отмена')
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Подробнее: «Малый зал»')
+
+    await click('Подробнее: «Зал без адреса»')
+    const about = screen.getByRole('dialog').querySelector('.booking-dialog__about')!
+    expect(about.children).toHaveLength(1)
   })
 
   it('показывает ошибку, повтор и пустой результат вместо старого списка', async () => {
@@ -187,7 +281,7 @@ describe('Сценарии клиента и поставщика', () => {
 
   it('проверяет вместимость, сохраняет форму при конфликте и показывает подтверждение', async () => {
     await render('/#catalog')
-    await click('Забронировать «Малый зал»')
+    await click('Подробнее: «Малый зал»')
     await enter('Начало', '2099-12-10T10:00')
     await enter('Окончание', '2099-12-10T12:00')
     await enter('Гостей (до 8)', '9')

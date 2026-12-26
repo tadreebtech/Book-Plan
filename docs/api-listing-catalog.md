@@ -37,10 +37,20 @@ curl -u client:password "http://localhost:8000/api/v1/listings/?category=UNIVERS
   "page": 1,
   "page_size": 20,
   "results": [
-    {"id": 1, "title": "Аудитория 101", "category": "UNIVERSITY_ROOM", "capacity": 30}
+    {
+      "id": 1,
+      "title": "Аудитория 101",
+      "category": "UNIVERSITY_ROOM",
+      "capacity": 30,
+      "price": "1200.50",
+      "address": "Корпус М · улица Мира, 19 · 3 этаж"
+    }
   ]
 }
 ```
+
+`price` — цена строкой с двумя знаками после точки; у старых записей может быть `null`.
+`address` — адрес свободным текстом; если не указан, пустая строка `""`.
 
 Сервер повторно проверяет эти условия при создании брони. Если ресурс уже снят
 с публикации, `POST /api/v1/bookings/` вернёт `400 RESOURCE_UNAVAILABLE`.
@@ -87,6 +97,8 @@ curl -u client:password "http://localhost:8000/api/v1/listings/?category=UNIVERS
   "title": "Лаборатория 2",
   "category": "UNIVERSITY_ROOM",
   "capacity": 12,
+  "price": null,
+  "address": "",
   "is_active": true,
   "status": "ACTIVE",
   "moderation_status": "REJECTED",

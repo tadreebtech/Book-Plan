@@ -151,6 +151,16 @@ describe('Мои ресурсы', () => {
     }
   })
 
+  it('показывает адрес в карточке только когда он задан', async () => {
+    serve([resource({ address: 'Корпус М, 3 этаж' }), resource({ id: 2 })])
+
+    await renderPage()
+
+    const [withAddress, without] = [...container.querySelectorAll('article')]
+    expect(withAddress.querySelector('h2 + p')?.textContent).toBe('Корпус М, 3 этаж')
+    expect(without.querySelector('h2 + p')).toBeNull()
+  })
+
   it('ищет и фильтрует по всем страницам собственных ресурсов', async () => {
     const items = Array.from({ length: 100 }, (_, index) => resource({ id: index + 1 }))
     items.push(resource({ id: 101, name: 'Уникальный номер', category: 2, is_active: false }))

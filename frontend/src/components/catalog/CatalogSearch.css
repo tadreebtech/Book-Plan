@@ -1,0 +1,85 @@
+.catalog-search.account-form {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin-top: 30px;
+}
+
+.catalog-search > label {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.catalog-search__row {
+  display: flex;
+  gap: var(--grid-gap);
+}
+
+.catalog-search__field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.catalog-search__field input {
+  padding-right: 52px;
+}
+
+.catalog-search__submit {
+  position: absolute;
+  inset-block: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: var(--control-height);
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+}
+
+@media (hover: hover) {
+  .catalog-search__submit:hover {
+    background: var(--green-soft);
+    color: var(--green-dark);
+  }
+}
+
+.catalog-search__filters:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+
+.catalog-search__filters label {
+  flex: 0 1 320px;
+}
+
+@media (min-width: 641px) {
+  .catalog-search__toggle {
+    min-width: 176px;
+  }
+}
+
+@media (max-width: 640px) {
+  .catalog-search__row {
+    gap: 8px;
+  }
+
+  .catalog-search__toggle {
+    padding-inline: 14px;
+  }
+
+  .catalog-search__filters label,
+  .catalog-search__filters .btn {
+    flex: 1 1 100%;
+  }
+}

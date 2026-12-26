@@ -26,3 +26,7 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
     imageAlt: 'Отельный номер с двуспальной кроватью',
   },
 ]
+
+export function catalogCategory(id: string | null) {
+  return CATALOG_CATEGORIES.find((category) => category.id === id)
+}

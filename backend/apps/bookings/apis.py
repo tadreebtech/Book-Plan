@@ -250,7 +250,7 @@ class CatalogListingListApi(APIView):
             """Класс, задающий поля объявления для клиентского каталога"""
 
             model = Resource
-            fields = ("id", "title", "category", "capacity")
+            fields = ("id", "title", "category", "capacity", "price", "address")
             read_only_fields = fields
 
     def get(self, request: Request) -> Response:

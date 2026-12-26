@@ -25,6 +25,7 @@ import './resource-form.css'
 
 const HINTS: Partial<Record<ResourceField, string>> = {
   name: 'До 255 символов. Название поможет гостям узнать ваш ресурс.',
+  address: 'Необязательно. Гости увидят адрес в каталоге.',
   price: 'Ноль допустим. Дробную часть можно отделить точкой или запятой.',
   capacity: 'Количество гостей или мест, не меньше одного.',
 }
@@ -40,7 +41,7 @@ interface FieldProps {
 function Field({ name, label, error, children }: FieldProps): ReactElement {
   return (
     <div
-      className={`manager-field resource-form__field ${name === 'name' ? 'resource-form__field--wide' : ''}`}
+      className={`manager-field resource-form__field ${name === 'name' || name === 'address' ? 'resource-form__field--wide' : ''}`}
     >
       <label htmlFor={`resource-${name}`}>{label}</label>
       {children}
@@ -272,6 +273,16 @@ export default function ResourceFormPage({
                   required
                   autoComplete="off"
                   placeholder="Например, светлый зал для встреч"
+                />
+              </Field>
+              <Field name="address" label="Адрес" error={errors.address}>
+                <input
+                  {...attributes('address')}
+                  value={values.address}
+                  onChange={(event) => change('address', event.target.value)}
+                  maxLength={255}
+                  autoComplete="off"
+                  placeholder="Например, корпус М, улица Мира, 19, 3 этаж"
                 />
               </Field>
               <Field name="kind" label="Вид ресурса" error={errors.kind}>

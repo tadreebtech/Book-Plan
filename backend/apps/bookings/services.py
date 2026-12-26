@@ -407,13 +407,26 @@ def _require_active_manager(*, manager: User) -> None:
 
 
 def resource_create(
-    *, manager: User, kind: str, name: str, category: Category, price: Decimal, capacity: int
+    *,
+    manager: User,
+    kind: str,
+    name: str,
+    category: Category,
+    price: Decimal,
+    capacity: int,
+    address: str = "",
 ) -> Resource:
     """Функция, создающая ресурс текущего менеджера со статусом ожидания модерации"""
 
     _require_active_manager(manager=manager)
     resource = Resource(
-        manager=manager, kind=kind, name=name, category=category, price=price, capacity=capacity
+        manager=manager,
+        kind=kind,
+        name=name,
+        address=address,
+        category=category,
+        price=price,
+        capacity=capacity,
     )
     resource.full_clean()
     resource.save()
@@ -435,7 +448,7 @@ def resource_update(*, manager: User, resource_id: int, **fields: object) -> Res
     """Функция, изменяющая переданные свойства собственного ресурса менеджера"""
 
     resource = _manager_resource_for_update(manager=manager, resource_id=resource_id)
-    for field in ("kind", "name", "category", "price", "capacity"):
+    for field in ("kind", "name", "address", "category", "price", "capacity"):
         if field in fields:
             setattr(resource, field, fields[field])
     resource.full_clean()

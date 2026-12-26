@@ -80,6 +80,18 @@ def test_change_form_post_does_not_change_is_active(admin_client: Client, resour
     assert not ResourceActivationLog.objects.exists()
 
 
+def test_change_form_saves_address(admin_client: Client, resource: Resource) -> None:
+    """Функция, проверяющая изменение адреса ресурса через форму админки"""
+
+    url = reverse("admin:bookings_resource_change", args=[resource.pk])
+    data = _resource_form_data(resource=resource) | {"address": "улица Мира, 19"}
+    response = admin_client.post(url, data)
+
+    assert response.status_code == 302
+    resource.refresh_from_db()
+    assert resource.address == "улица Мира, 19"
+
+
 @pytest.mark.parametrize("role", [None, Role.CLIENT, Role.ADMIN])
 def test_change_form_requires_owner_with_manager_role(
     admin_client: Client, resource: Resource, role: str | None

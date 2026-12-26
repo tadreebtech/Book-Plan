@@ -86,6 +86,17 @@
   overflow-wrap: anywhere;
 }
 
+.resource-card h2:has(+ .resource-card__address) {
+  margin-bottom: 8px;
+}
+
+.resource-card__address {
+  margin-bottom: 24px;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
 .resource-details {
   display: grid;
   gap: 12px;

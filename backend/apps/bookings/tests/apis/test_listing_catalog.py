@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from decimal import Decimal
 
 import pytest
 from django.utils import timezone
@@ -74,9 +75,52 @@ def test_catalog_lists_only_active_approved_listings(
                 "title": approved.name,
                 "category": approved.kind,
                 "capacity": approved.capacity,
+                "price": None,
+                "address": "",
             }
         ],
     }
+
+
+@pytest.mark.parametrize(
+    ("price", "expected"),
+    [(Decimal("1200.50"), "1200.50"), (Decimal("0"), "0.00"), (None, None)],
+)
+@pytest.mark.parametrize("url", [CATALOG_URL, PROVIDER_LISTINGS_URL])
+def test_listing_endpoints_return_price(
+    url: str,
+    price: Decimal | None,
+    expected: str | None,
+    provider: User,
+    listing_factory: Callable[..., Resource],
+) -> None:
+    """Функция, проверяющая вывод заданной, нулевой и отсутствующей цены объявления"""
+
+    client = APIClient()
+    client.force_authenticate(user=provider)
+    listing_factory(manager=provider, moderation_status=ModerationStatus.APPROVED, price=price)
+
+    response = client.get(url)
+
+    assert response.status_code == 200
+    assert [row["price"] for row in response.json()["results"]] == [expected]
+
+
+@pytest.mark.parametrize("address", ["Корпус М · улица Мира, 19 · 3 этаж", ""])
+@pytest.mark.parametrize("url", [CATALOG_URL, PROVIDER_LISTINGS_URL])
+def test_listing_endpoints_return_address(
+    url: str, address: str, provider: User, listing_factory: Callable[..., Resource]
+) -> None:
+    """Функция, проверяющая вывод заданного и пустого адреса объявления"""
+
+    client = APIClient()
+    client.force_authenticate(user=provider)
+    listing_factory(manager=provider, moderation_status=ModerationStatus.APPROVED, address=address)
+
+    response = client.get(url)
+
+    assert response.status_code == 200
+    assert [row["address"] for row in response.json()["results"]] == [address]
 
 
 def test_catalog_hides_archived_listings(listing_factory: Callable[..., Resource]) -> None:

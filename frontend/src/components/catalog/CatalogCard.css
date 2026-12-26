@@ -1,10 +1,17 @@
 .catalog-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border);
   border-radius: var(--card-radius);
   background: var(--surface);
   overflow: hidden;
+}
+
+@media (hover: hover) {
+  .catalog-card:hover {
+    border-color: var(--field-border);
+  }
 }
 
 .catalog-card__media {
@@ -26,23 +33,60 @@
   margin: 0;
   font-family: var(--sans);
   font-size: 22px;
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: -0.02em;
   line-height: 1.2;
   color: var(--ink);
 }
 
+.catalog-card__address,
 .catalog-card__text {
   margin: 8px 0 0;
   font-size: 13px;
   line-height: 1.5;
   color: var(--muted);
+}
+
+/* Забирает свободное место, чтобы цены и кнопки в ряду стояли на одном уровне. */
+.catalog-card__text {
   flex: 1;
 }
 
 .catalog-card__action {
   width: 100%;
   margin-top: 20px;
+}
+
+/* Вся карточка нажимается как её единственная кнопка или ссылка. */
+.catalog-card__action::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.catalog-card--listing .catalog-card__media {
+  aspect-ratio: 2 / 1;
+}
+
+.catalog-card__body .eyebrow {
+  margin-bottom: 10px;
+}
+
+.catalog-card__price {
+  margin-top: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--green);
+}
+
+/* Отсутствие цены не должно читаться как предложение. */
+.catalog-card__price--unknown {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.catalog-card--listing .catalog-card__action {
+  margin-top: 16px;
 }
 
 @media (max-width: 1024px) {
@@ -60,6 +104,7 @@
     font-size: 21px;
   }
 
+  .catalog-card__address,
   .catalog-card__text {
     font-size: 12.5px;
   }

@@ -1,10 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { DateTime } from 'luxon'
 import Button from '../../components/ui/Button'
+import { catalogCategory } from '../../data/catalog'
 import { ApiError } from '../../services/api'
 import { createBooking, type ClientBooking, type Listing } from '../../services/clientBookings'
 import { displayTime, inputTime, zone } from '../manager/calendar/calendarTime'
 import ManagerDialog from '../manager/ManagerDialog'
+import { RESOURCE_KIND_LABELS } from '../manager/resourceTypes'
+import { capacityLabel, priceLabel } from './listingLabels'
+import './BookingForm.css'
 
 export default function BookingForm({ item, close }: { item: Listing; close: () => void }) {
   const [busy, setBusy] = useState(false)
@@ -63,6 +67,16 @@ export default function BookingForm({ item, close }: { item: Listing; close: () 
       busy={busy}
       close={close}
       title={created ? 'Бронирование подтверждено' : item.title}
+      className="booking-dialog"
+      header={
+        created ? undefined : (
+          <img
+            className="booking-dialog__photo"
+            src={catalogCategory(item.category)?.image}
+            alt=""
+          />
+        )
+      }
     >
       {created ? (
         <>
@@ -82,25 +96,39 @@ export default function BookingForm({ item, close }: { item: Listing; close: () 
         </>
       ) : (
         <form className="account-form" onSubmit={submit} noValidate>
+          <div className="booking-dialog__about">
+            <p>
+              {RESOURCE_KIND_LABELS[item.category]} · {capacityLabel(item)} ·{' '}
+              {priceLabel(item.price)}
+            </p>
+            {item.address && <p>{item.address}</p>}
+          </div>
           <fieldset disabled={busy}>
-            <label>
-              Начало
-              <input
-                required
-                type="datetime-local"
-                name="start"
-                defaultValue={inputTime(initial)}
-              />
-            </label>
-            <label>
-              Окончание
-              <input
-                required
-                type="datetime-local"
-                name="end"
-                defaultValue={inputTime(initial.plus({ hours: 1 }))}
-              />
-            </label>
+            <div className="booking-dialog__period">
+              <label>
+                Начало
+                <input
+                  required
+                  type="datetime-local"
+                  name="start"
+                  aria-describedby="booking-zone"
+                  defaultValue={inputTime(initial)}
+                />
+              </label>
+              <label>
+                Окончание
+                <input
+                  required
+                  type="datetime-local"
+                  name="end"
+                  aria-describedby="booking-zone"
+                  defaultValue={inputTime(initial.plus({ hours: 1 }))}
+                />
+              </label>
+              <p className="booking-dialog__zone" id="booking-zone">
+                Московское время
+              </p>
+            </div>
             <label>
               Гостей (до {item.capacity})
               <input
