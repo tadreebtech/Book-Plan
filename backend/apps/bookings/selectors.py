@@ -3,7 +3,7 @@ from datetime import date, datetime, time
 from heapq import merge
 
 from django.conf import settings
-from django.db.models import Q, QuerySet
+from django.db.models import Prefetch, Q, QuerySet
 from django.utils import timezone
 
 from apps.accounts.models import Role, User
@@ -13,6 +13,7 @@ from apps.bookings.models import (
     Category,
     ModerationStatus,
     Reference,
+    ReferenceType,
     Resource,
     ResourceStatus,
 )
@@ -62,10 +63,27 @@ def bookable_resource_list() -> QuerySet[Resource]:
     return Resource.objects.filter(_bookable_filter())
 
 
-def catalog_resource_list(*, category: str | None = None, search: str = "") -> QuerySet[Resource]:
-    """Функция, выбирающая объявления клиентского каталога, доступные для бронирования"""
+def _with_equipment(resources: QuerySet[Resource]) -> QuerySet[Resource]:
+    """Функция, заранее загружающая действующее оборудование объявлений в equipment_units"""
 
-    return resource_list(category=category, search=search).filter(_bookable_filter())
+    equipment = Reference.objects.filter(
+        type=ReferenceType.EQUIPMENT_UNIT, is_active=True
+    ).order_by("value", "pk")
+    return resources.prefetch_related(
+        Prefetch("references", queryset=equipment, to_attr="equipment_units")
+    )
+
+
+def catalog_resource_list(*, category: str | None = None, search: str = "") -> QuerySet[Resource]:
+    """Функция, выбирающая объявления клиентского каталога, доступные для бронирования
+
+    Поиск идёт по названию и описанию
+    """
+
+    resources = resource_list(category=category).filter(_bookable_filter())
+    if search:
+        resources = resources.filter(Q(name__icontains=search) | Q(description__icontains=search))
+    return _with_equipment(resources)
 
 
 def resource_get(*, resource_id: int, provider: int | None = None) -> Resource | None:
@@ -74,12 +92,18 @@ def resource_get(*, resource_id: int, provider: int | None = None) -> Resource |
     return resource_list(provider=provider).filter(pk=resource_id).first()
 
 
+def listing_get(*, resource_id: int) -> Resource | None:
+    """Функция, возвращающая объявление вместе с данными для карточки поставщика"""
+
+    return _with_equipment(resource_list()).filter(pk=resource_id).first()
+
+
 def provider_resource_list(
     *, user: User, category: str | None = None, search: str = ""
 ) -> QuerySet[Resource]:
     """Функция, выбирающая свои ресурсы менеджера или все ресурсы администратора"""
 
-    resources = resource_list(category=category, search=search)
+    resources = _with_equipment(resource_list(category=category, search=search))
     if not user.is_authenticated or not user.is_active:
         return resources.none()
     if user.role == Role.ADMIN:

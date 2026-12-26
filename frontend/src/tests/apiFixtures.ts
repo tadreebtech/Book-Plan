@@ -11,6 +11,7 @@ export function resource(fields: Partial<ManagerResource> = {}): ManagerResource
     id: 1,
     name: 'Аудитория 101',
     address: '',
+    description: '',
     kind: 'UNIVERSITY_ROOM',
     category: 1,
     price: '1200.50',

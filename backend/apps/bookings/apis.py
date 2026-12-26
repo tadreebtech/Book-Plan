@@ -245,13 +245,28 @@ class CatalogListingListApi(APIView):
 
         title = serializers.CharField(source="name", read_only=True)
         category = serializers.CharField(source="kind", read_only=True)
+        equipment = serializers.SerializerMethodField()
 
         class Meta:
             """Класс, задающий поля объявления для клиентского каталога"""
 
             model = Resource
-            fields = ("id", "title", "category", "capacity", "price", "address")
-            read_only_fields = fields
+            fields = (
+                "id",
+                "title",
+                "category",
+                "capacity",
+                "price",
+                "address",
+                "description",
+                "equipment",
+            )
+            read_only_fields = ("id", "capacity", "price", "address", "description")
+
+        def get_equipment(self, resource: Resource) -> list[str]:
+            """Метод, возвращающий названия оборудования, загруженного селектором"""
+
+            return [reference.value for reference in resource.equipment_units]
 
     def get(self, request: Request) -> Response:
         """Метод, возвращающий страницу клиентского каталога"""

@@ -415,6 +415,7 @@ def resource_create(
     price: Decimal,
     capacity: int,
     address: str = "",
+    description: str = "",
 ) -> Resource:
     """Функция, создающая ресурс текущего менеджера со статусом ожидания модерации"""
 
@@ -424,6 +425,7 @@ def resource_create(
         kind=kind,
         name=name,
         address=address,
+        description=description,
         category=category,
         price=price,
         capacity=capacity,
@@ -448,7 +450,8 @@ def resource_update(*, manager: User, resource_id: int, **fields: object) -> Res
     """Функция, изменяющая переданные свойства собственного ресурса менеджера"""
 
     resource = _manager_resource_for_update(manager=manager, resource_id=resource_id)
-    for field in ("kind", "name", "address", "category", "price", "capacity"):
+    editable = ("kind", "name", "address", "description", "category", "price", "capacity")
+    for field in editable:
         if field in fields:
             setattr(resource, field, fields[field])
     resource.full_clean()

@@ -6,6 +6,8 @@ export interface Listing {
   id: number
   title: string
   address: string
+  description: string
+  equipment: string[]
   category: ResourceKind
   capacity: number
   price: string | null
@@ -53,6 +55,9 @@ export async function searchListings(filters: URLSearchParams, signal: AbortSign
       positive(item?.id) &&
       typeof item.title === 'string' &&
       typeof item.address === 'string' &&
+      typeof item.description === 'string' &&
+      Array.isArray(item.equipment) &&
+      item.equipment.every((name) => typeof name === 'string') &&
       isResourceKind(item.category) &&
       positive(item.capacity) &&
       isPrice(item.price),

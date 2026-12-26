@@ -85,7 +85,7 @@ svg {
   font-weight: 500;
 }
 
-:where(.auth-form, .account-form, .manager-field, .schedule-range) :is(input, select) {
+:where(.auth-form, .account-form, .manager-field, .schedule-range) :is(input, select, textarea) {
   min-width: 0;
   max-width: 100%;
   min-height: var(--control-height);
@@ -97,16 +97,16 @@ svg {
   font: 400 16px/1.4 var(--sans);
 }
 
-:where(.auth-form, .account-form, .manager-field) :is(input, select) {
+:where(.auth-form, .account-form, .manager-field) :is(input, select, textarea) {
   width: 100%;
   text-overflow: ellipsis;
 }
 
-:where(input, select)[aria-invalid='true'] {
+:where(input, select, textarea)[aria-invalid='true'] {
   border-color: var(--danger);
 }
 
-:is(input, select):disabled {
+:is(input, select, textarea):disabled {
   background: var(--page);
 }
 

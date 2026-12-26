@@ -72,17 +72,25 @@
   margin-bottom: 10px;
 }
 
-.catalog-card__price {
-  margin-top: 14px;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--green);
+/*
+ * Длинные название и адрес не растягивают весь ряд: полный текст остаётся в разметке
+ * и в диалоге.
+ */
+.catalog-card--listing .catalog-card__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
-/* Отсутствие цены не должно читаться как предложение. */
-.catalog-card__price--unknown {
-  font-weight: 400;
-  color: var(--muted);
+.catalog-card--listing .catalog-card__address {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.catalog-card .price-tag {
+  margin-top: 14px;
 }
 
 .catalog-card--listing .catalog-card__action {
@@ -107,5 +115,13 @@
   .catalog-card__address,
   .catalog-card__text {
     font-size: 12.5px;
+  }
+
+  /* В один столбец соседей по ряду нет, поэтому адресу можно дать вторую строку. */
+  .catalog-card--listing .catalog-card__address {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
   }
 }

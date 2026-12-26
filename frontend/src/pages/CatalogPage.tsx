@@ -51,7 +51,7 @@ function Results({ query }: { query: string }) {
       <div className="account-panel catalog__state">
         {filters.get('search') || filters.get('category') ? (
           <>
-            <p role="status">Ничего не найдено. Попробуйте другое название или категорию.</p>
+            <p role="status">Ничего не найдено. Попробуйте изменить запрос или категорию.</p>
             <a className="account-link" href="#catalog">
               Сбросить фильтры
             </a>
@@ -118,7 +118,7 @@ export default function CatalogPage({ query, signedIn }: { query: string; signed
         <p className="catalog__lead">
           {category?.description ??
             (signedIn
-              ? 'Ищите по названию или выберите категорию.'
+              ? 'Ищите по названию и описанию или выберите категорию.'
               : 'Выберите категорию и войдите, чтобы посмотреть доступные ресурсы.')}
         </p>
         <CatalogSearch query={query} signedIn={signedIn} />

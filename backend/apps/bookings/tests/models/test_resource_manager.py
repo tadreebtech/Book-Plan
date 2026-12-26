@@ -26,10 +26,11 @@ def test_manager_can_manage_multiple_resources(kind: str, resource_manager: User
     assert set(resource_manager.managed_resources.all()) == {resource, second}
 
 
-def test_database_fills_address_for_insert_without_it() -> None:
-    """Функция, проверяющая вставку ресурса кодом, который ещё не знает о поле адреса"""
+def test_database_fills_text_fields_for_insert_without_them() -> None:
+    """Функция, проверяющая вставку ресурса кодом, который не знает об адресе и описании"""
 
     assert Resource().address == ""
+    assert Resource().description == ""
 
     with connection.cursor() as cursor:
         cursor.execute(
@@ -38,7 +39,28 @@ def test_database_fills_address_for_insert_without_it() -> None:
             " VALUES (now(), now(), 'HOTEL_ROOM', 'Room', 2, true, 'ACTIVE', 'PENDING', '')"
         )
 
-    assert Resource.objects.get().address == ""
+    resource = Resource.objects.get()
+    assert resource.address == ""
+    assert resource.description == ""
+
+
+def test_resource_validation_limits_description_length(resource_manager: User) -> None:
+    """Функция, проверяющая предел длины описания на уровне модели"""
+
+    resource = Resource(
+        kind=ResourceKind.HOTEL_ROOM,
+        name="Room",
+        capacity=2,
+        manager=resource_manager,
+        description="x" * 2000,
+    )
+    resource.full_clean()
+
+    resource.description += "x"
+    with pytest.raises(ValidationError) as error:
+        resource.full_clean()
+
+    assert error.value.message_dict.keys() == {"description"}
 
 
 @pytest.mark.parametrize("role", [Role.CLIENT, Role.ADMIN])

@@ -1,10 +1,11 @@
 from collections.abc import Callable
 
+from django import forms
 from django.contrib import admin, messages
 from django.contrib.admin import helpers
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError, transaction
-from django.db.models import Count, Q, QuerySet
+from django.db.models import Count, Field, Q, QuerySet
 from django.http import HttpRequest, HttpResponse
 from django.template.response import TemplateResponse
 from django.utils import timezone
@@ -29,6 +30,19 @@ def _is_platform_admin(user: User) -> bool:
     return user.is_active and getattr(user, "role", None) == Role.ADMIN
 
 
+class _MultilineCharField(forms.CharField):
+    """Класс поля формы, считающий перенос строки за один символ
+
+    Браузер отправляет перенос как CRLF, из-за чего текст предельной длины, сохранённый
+    через API, не прошёл бы проверку длины при сохранении формы
+    """
+
+    def to_python(self, value: str | None) -> str:
+        """Метод, приводящий переносы строк к одному символу"""
+
+        return super().to_python(value).replace("\r\n", "\n")
+
+
 @admin.register(Resource)
 class ResourceAdmin(admin.ModelAdmin):
     """Класс, показывающий ресурсы в админке с действиями активации и деактивации
@@ -41,6 +55,15 @@ class ResourceAdmin(admin.ModelAdmin):
     readonly_fields = ("is_active",)
     actions = ("activate_resources", "deactivate_resources")
     confirmation_template = "admin/bookings/resource/activation_confirmation.html"
+
+    def formfield_for_dbfield(
+        self, db_field: Field, request: HttpRequest, **kwargs: object
+    ) -> forms.Field | None:
+        """Метод, подставляющий для описания поле с нормализацией переносов строк"""
+
+        if db_field.name == "description":
+            kwargs["form_class"] = _MultilineCharField
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
 
     def get_queryset(self, request: HttpRequest) -> QuerySet[Resource]:
         """Метод, добавляющий к ресурсам число действующих будущих броней"""

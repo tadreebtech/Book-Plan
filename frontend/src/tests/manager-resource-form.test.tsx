@@ -65,13 +65,13 @@ describe('Форма ресурса', () => {
   /** Функция, изменяющая значение через событие пользовательского ввода */
   async function change(name: string, value: string): Promise<void> {
     const field = container.querySelector(`#resource-${name}`) as
-      HTMLInputElement | HTMLSelectElement
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
     await act(async () => {
       if (field instanceof HTMLSelectElement) {
         field.value = value
         field.dispatchEvent(new Event('change', { bubbles: true }))
       } else {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')!.set!.call(
           field,
           value,
         )
@@ -265,6 +265,104 @@ describe('Форма ресурса', () => {
 
   it.each([undefined, null, 5])('не принимает карточку с адресом %s', async (address) => {
     serve({ ...existing, address: address as unknown as string })
+
+    await renderForm(12)
+
+    expect(container.querySelector('form')).toBeNull()
+    expect(container.textContent).toContain('Не удалось открыть ресурс')
+  })
+
+  it('ставит необязательное описание после адреса и передаёт его с переносами', async () => {
+    serve()
+    await renderForm()
+    const fields = [...container.querySelectorAll('.resource-form__fields [id^="resource-"]')]
+      .filter((element) => element.matches('input, select, textarea'))
+      .map((element) => element.id)
+    expect(fields.slice(0, 3)).toEqual([
+      'resource-name',
+      'resource-address',
+      'resource-description',
+    ])
+    const description = container.querySelector<HTMLTextAreaElement>('#resource-description')!
+    expect(description.tagName).toBe('TEXTAREA')
+    expect(description.required).toBe(false)
+    expect(description.maxLength).toBe(2000)
+    expect(document.getElementById('resource-description-hint')?.textContent).toContain(
+      'в карточке ресурса',
+    )
+    await fillValid()
+    await change('description', '  Светлый зал.\nЕсть проектор.  ')
+
+    await submit()
+
+    expect(sent('POST').description).toBe('Светлый зал.\nЕсть проектор.')
+  })
+
+  it.each([
+    ['изменяет', 'Новое описание', 'Новое описание'],
+    ['очищает', '', ''],
+  ])('%s описание отдельным PATCH', async (_, value, expected) => {
+    serve({ ...existing, description: 'Прежнее описание' })
+    await renderForm(12)
+    expect(container.querySelector<HTMLTextAreaElement>('#resource-description')?.value).toBe(
+      'Прежнее описание',
+    )
+    await change('description', value)
+
+    await submit()
+
+    expect(sent('PATCH')).toEqual({ description: expected })
+  })
+
+  it('не передаёт неизменённое описание при редактировании', async () => {
+    serve({ ...existing, description: 'Прежнее описание' })
+    await renderForm(12)
+    await change('capacity', '31')
+
+    await submit()
+
+    expect(sent('PATCH')).toEqual({ capacity: 31 })
+  })
+
+  it('не отправляет слишком длинное описание', async () => {
+    serve()
+    await renderForm()
+    await fillValid()
+    await change('description', 'а'.repeat(2001))
+
+    await submit()
+
+    expect(container.querySelector('#resource-description-error')?.textContent).toContain('2000')
+    expect(document.activeElement?.id).toBe('resource-description')
+    expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false)
+  })
+
+  it('показывает ошибку backend под полем описания', async () => {
+    serve()
+    const normalFetch = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((input, options) =>
+      options?.method === 'POST'
+        ? Promise.resolve(
+            response(
+              { code: 'VALIDATION_ERROR', details: { description: ['Проверьте описание.'] } },
+              400,
+            ),
+          )
+        : normalFetch(input, options),
+    )
+    await renderForm()
+    await fillValid()
+
+    await submit()
+
+    expect(container.querySelector('#resource-description-error')?.textContent).toBe(
+      'Проверьте описание.',
+    )
+    expect(document.activeElement?.id).toBe('resource-description')
+  })
+
+  it.each([undefined, null, 5])('не принимает карточку с описанием %s', async (description) => {
+    serve({ ...existing, description: description as unknown as string })
 
     await renderForm(12)
 

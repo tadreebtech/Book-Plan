@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.contrib.postgres.constraints import ExclusionConstraint
 from django.contrib.postgres.fields import DateTimeRangeField, RangeBoundary, RangeOperators
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxLengthValidator, MinValueValidator
 from django.db import models
 from django.db.models import F, Q
 
@@ -20,6 +20,7 @@ class ResourceKind(models.TextChoices):
 
 
 REJECTION_REASON_MAX_LENGTH = 1000
+DESCRIPTION_MAX_LENGTH = 2000
 
 
 class ModerationStatus(models.TextChoices):
@@ -117,6 +118,14 @@ class Resource(BaseModel):
     name = models.CharField(max_length=255)
     # db_default нужен при откате кода без отката миграций: старый код не передаёт адрес
     address = models.CharField(max_length=255, blank=True, default="", db_default="")
+    # TextField сам длину не проверяет, поэтому для full_clean нужен отдельный валидатор
+    description = models.TextField(
+        max_length=DESCRIPTION_MAX_LENGTH,
+        blank=True,
+        default="",
+        db_default="",
+        validators=[MaxLengthValidator(DESCRIPTION_MAX_LENGTH)],
+    )
     capacity = models.PositiveIntegerField()
     price = models.DecimalField(
         max_digits=12,

@@ -16,6 +16,10 @@ export function capacityLabel({ category, capacity }: Listing) {
   return `до\u00a0${capacity}\u00a0${noun}`
 }
 
+export function addressLabel(address: string) {
+  return address || 'Адрес не указан'
+}
+
 export function priceLabel(price: Listing['price']) {
   if (price === null) return 'Цена не указана'
   return Number(price) === 0 ? 'Бесплатно' : `${resourcePrice(price)}\u00a0₽`

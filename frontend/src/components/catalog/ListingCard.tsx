@@ -1,8 +1,9 @@
 import { catalogCategory } from '../../data/catalog'
-import { capacityLabel, priceLabel } from '../../features/client/listingLabels'
+import { addressLabel, capacityLabel } from '../../features/client/listingLabels'
 import { RESOURCE_KIND_LABELS } from '../../features/manager/resourceTypes'
 import type { Listing } from '../../services/clientBookings'
 import Button from '../ui/Button'
+import PriceTag from './PriceTag'
 import './CatalogCard.css'
 
 interface ListingCardProps {
@@ -24,17 +25,9 @@ export default function ListingCard({ item, showKind, onSelect }: ListingCardPro
       <div className="catalog-card__body">
         {showKind && <p className="eyebrow">{RESOURCE_KIND_LABELS[item.category]}</p>}
         <h3 className="catalog-card__title">{item.title}</h3>
-        {item.address && <p className="catalog-card__address">{item.address}</p>}
+        <p className="catalog-card__address">{addressLabel(item.address)}</p>
         <p className="catalog-card__text">{capacityLabel(item)}</p>
-        <p
-          className={
-            item.price === null
-              ? 'catalog-card__price catalog-card__price--unknown'
-              : 'catalog-card__price'
-          }
-        >
-          {priceLabel(item.price)}
-        </p>
+        <PriceTag price={item.price} />
 
         <Button
           variant="ghost"

@@ -10,6 +10,10 @@ interface DialogProps {
   className?: string
   /** Заменяет пометку о времени над заголовком. */
   header?: ReactNode
+  /** Для диалогов, которые сначала читают: фокус на заголовке, а не на первом поле. */
+  focusTitle?: boolean
+  /** Крестик, остающийся на виду при прокрутке. */
+  closeButton?: boolean
 }
 
 export default function ManagerDialog({
@@ -19,8 +23,11 @@ export default function ManagerDialog({
   children,
   className,
   header,
+  focusTitle,
+  closeButton,
 }: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
   useLayoutEffect(() => {
     const element = dialog.current!
     const opener = document.activeElement
@@ -37,6 +44,13 @@ export default function ManagerDialog({
     }
   }, [])
 
+  // Новый заголовок означает новый шаг диалога: читать его начинают сверху.
+  useLayoutEffect(() => {
+    if (!focusTitle) return
+    heading.current!.focus({ preventScroll: true })
+    dialog.current!.scrollTop = 0
+  }, [focusTitle, title])
+
   return (
     <dialog
       ref={dialog}
@@ -47,8 +61,17 @@ export default function ManagerDialog({
         if (!busy) close()
       }}
     >
+      {closeButton && (
+        <div className="manager-dialog__close">
+          <button type="button" aria-label="Закрыть" disabled={busy} onClick={close}>
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
+      )}
       {header ?? <p className="eyebrow">Московское время</p>}
-      <h2 id="manager-dialog-title">{title}</h2>
+      <h2 id="manager-dialog-title" ref={heading} tabIndex={focusTitle ? -1 : undefined}>
+        {title}
+      </h2>
       {children}
     </dialog>
   )

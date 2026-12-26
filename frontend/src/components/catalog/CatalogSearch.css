@@ -83,3 +83,27 @@
     flex: 1 1 100%;
   }
 }
+
+/* На телефоне освобождаем место, чтобы подсказка поля читалась целиком. */
+@media (max-width: 420px) {
+  .catalog-search__field input {
+    padding-inline: 10px 42px;
+  }
+
+  .catalog-search__field input::placeholder {
+    font-size: 14px;
+  }
+
+  /* В пустом поле нечего очищать, а место под кнопку очистки обрезает подсказку. */
+  .catalog-search__field input:placeholder-shown::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .catalog-search__submit {
+    width: 38px;
+  }
+
+  .catalog-search__toggle {
+    padding-inline: 10px;
+  }
+}
