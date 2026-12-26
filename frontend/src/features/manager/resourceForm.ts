@@ -2,13 +2,15 @@ import { ApiError } from '../../services/api'
 import type { ManagerResource, ResourceInput, ResourceKind } from './resourceTypes'
 import { RESOURCE_KIND_LABELS } from './resourceTypes'
 
-export type ResourceField = 'name' | 'address' | 'kind' | 'category' | 'price' | 'capacity'
+export type ResourceField =
+  'name' | 'address' | 'description' | 'kind' | 'category' | 'price' | 'capacity'
 export type FieldErrors = Partial<Record<ResourceField, string>>
 export type FormValues = Record<ResourceField, string>
 
 export const EMPTY_RESOURCE: FormValues = {
   name: '',
   address: '',
+  description: '',
   kind: '',
   category: '',
   price: '',
@@ -17,17 +19,23 @@ export const EMPTY_RESOURCE: FormValues = {
 export const RESOURCE_FIELDS: ResourceField[] = [
   'name',
   'address',
+  'description',
   'kind',
   'category',
   'price',
   'capacity',
 ]
 
+function isOptional(field: ResourceField): boolean {
+  return field === 'address' || field === 'description'
+}
+
 /** Функция, переводящая карточку ресурса в редактируемые значения без потери пустой цены */
 export function resourceFormValues(resource: ManagerResource): FormValues {
   return {
     name: resource.name,
     address: resource.address,
+    description: resource.description,
     kind: resource.kind,
     category: resource.category === null ? '' : String(resource.category),
     price: resource.price ?? '',
@@ -45,6 +53,9 @@ export function validateResourceForm(values: FormValues, initial?: FormValues): 
   }
   if (check('address') && Array.from(values.address.trim()).length > 255) {
     errors.address = 'Адрес не должен быть длиннее 255 символов.'
+  }
+  if (check('description') && Array.from(values.description.trim()).length > 2000) {
+    errors.description = 'Описание не должно быть длиннее 2000 символов.'
   }
   if (check('kind') && !Object.hasOwn(RESOURCE_KIND_LABELS, values.kind)) {
     errors.kind = 'Выберите вид ресурса.'
@@ -78,14 +89,16 @@ export function resourceFormPayload(
   const input: ResourceInput = {
     name: values.name.trim(),
     address: values.address.trim(),
+    description: values.description.trim(),
     kind: values.kind as ResourceKind,
     category: Number(values.category),
     price: values.price.trim().replace(',', '.'),
     capacity: Number(values.capacity),
   }
-  // При редактировании пустой адрес очищает прежний, при создании его можно не передавать.
+  // При редактировании пустая строка очищает прежнее значение,
+  // при создании незаполненные необязательные поля не передаются.
   const fields = RESOURCE_FIELDS.filter((field) =>
-    initial ? values[field] !== initial[field] : field !== 'address' || input.address,
+    initial ? values[field] !== initial[field] : input[field] !== '' || !isOptional(field),
   )
   return Object.fromEntries(fields.map((field) => [field, input[field]])) as Partial<ResourceInput>
 }

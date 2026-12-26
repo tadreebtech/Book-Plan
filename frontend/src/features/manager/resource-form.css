@@ -49,6 +49,10 @@
   grid-column: 1 / -1;
 }
 
+.resource-form textarea {
+  resize: vertical;
+}
+
 .resource-form__hint {
   color: var(--muted);
   font-size: 12px;

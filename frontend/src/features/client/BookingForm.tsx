@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { DateTime } from 'luxon'
+import PriceTag from '../../components/catalog/PriceTag'
 import Button from '../../components/ui/Button'
-import { catalogCategory } from '../../data/catalog'
 import { ApiError } from '../../services/api'
 import { createBooking, type ClientBooking, type Listing } from '../../services/clientBookings'
 import { displayTime, inputTime, zone } from '../manager/calendar/calendarTime'
 import ManagerDialog from '../manager/ManagerDialog'
 import { RESOURCE_KIND_LABELS } from '../manager/resourceTypes'
-import { capacityLabel, priceLabel } from './listingLabels'
+import { addressLabel } from './listingLabels'
+import ResourceDetails from './ResourceDetails'
 import './BookingForm.css'
 
 export default function BookingForm({ item, close }: { item: Listing; close: () => void }) {
@@ -67,16 +68,12 @@ export default function BookingForm({ item, close }: { item: Listing; close: () 
       busy={busy}
       close={close}
       title={created ? 'Бронирование подтверждено' : item.title}
-      className="booking-dialog"
+      className={created ? 'booking-dialog' : 'booking-dialog booking-dialog--details'}
       header={
-        created ? undefined : (
-          <img
-            className="booking-dialog__photo"
-            src={catalogCategory(item.category)?.image}
-            alt=""
-          />
-        )
+        created ? undefined : <p className="eyebrow">{RESOURCE_KIND_LABELS[item.category]}</p>
       }
+      focusTitle
+      closeButton={!created}
     >
       {created ? (
         <>
@@ -95,66 +92,69 @@ export default function BookingForm({ item, close }: { item: Listing; close: () 
           </div>
         </>
       ) : (
-        <form className="account-form" onSubmit={submit} noValidate>
-          <div className="booking-dialog__about">
-            <p>
-              {RESOURCE_KIND_LABELS[item.category]} · {capacityLabel(item)} ·{' '}
-              {priceLabel(item.price)}
-            </p>
-            {item.address && <p>{item.address}</p>}
+        <>
+          <p className="booking-dialog__address">{addressLabel(item.address)}</p>
+          <div className="booking-dialog__layout">
+            <ResourceDetails item={item} />
+            <section className="booking-dialog__panel">
+              <h3>Выберите время</h3>
+              <PriceTag price={item.price} />
+              <form className="account-form" onSubmit={submit} noValidate>
+                <fieldset disabled={busy}>
+                  <div className="booking-dialog__period">
+                    <label>
+                      Начало
+                      <input
+                        required
+                        type="datetime-local"
+                        name="start"
+                        aria-describedby="booking-zone"
+                        defaultValue={inputTime(initial)}
+                      />
+                    </label>
+                    <label>
+                      Окончание
+                      <input
+                        required
+                        type="datetime-local"
+                        name="end"
+                        aria-describedby="booking-zone"
+                        defaultValue={inputTime(initial.plus({ hours: 1 }))}
+                      />
+                    </label>
+                    <p className="booking-dialog__zone" id="booking-zone">
+                      Московское время
+                    </p>
+                  </div>
+                  <label>
+                    Гостей (до {item.capacity})
+                    <input
+                      type="number"
+                      name="guests"
+                      required
+                      min={1}
+                      max={item.capacity}
+                      defaultValue={1}
+                    />
+                  </label>
+                </fieldset>
+                {error && (
+                  <p className="account-error" role="alert">
+                    {error}
+                  </p>
+                )}
+                <div className="manager-actions">
+                  <Button variant="ghost" disabled={busy} onClick={close}>
+                    Отмена
+                  </Button>
+                  <Button type="submit" disabled={busy}>
+                    {busy ? 'Бронируем…' : 'Забронировать'}
+                  </Button>
+                </div>
+              </form>
+            </section>
           </div>
-          <fieldset disabled={busy}>
-            <div className="booking-dialog__period">
-              <label>
-                Начало
-                <input
-                  required
-                  type="datetime-local"
-                  name="start"
-                  aria-describedby="booking-zone"
-                  defaultValue={inputTime(initial)}
-                />
-              </label>
-              <label>
-                Окончание
-                <input
-                  required
-                  type="datetime-local"
-                  name="end"
-                  aria-describedby="booking-zone"
-                  defaultValue={inputTime(initial.plus({ hours: 1 }))}
-                />
-              </label>
-              <p className="booking-dialog__zone" id="booking-zone">
-                Московское время
-              </p>
-            </div>
-            <label>
-              Гостей (до {item.capacity})
-              <input
-                type="number"
-                name="guests"
-                required
-                min={1}
-                max={item.capacity}
-                defaultValue={1}
-              />
-            </label>
-          </fieldset>
-          {error && (
-            <p className="account-error" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="manager-actions">
-            <Button variant="ghost" disabled={busy} onClick={close}>
-              Отмена
-            </Button>
-            <Button type="submit" disabled={busy}>
-              {busy ? 'Бронируем…' : 'Забронировать'}
-            </Button>
-          </div>
-        </form>
+        </>
       )}
     </ManagerDialog>
   )

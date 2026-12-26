@@ -25,6 +25,42 @@ html:has(.manager-dialog[open]) {
   font-size: clamp(24px, 5vw, 28px);
 }
 
+.manager-dialog h2[tabindex]:focus {
+  outline: none;
+}
+
+.manager-dialog__close {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  height: 0;
+}
+
+.manager-dialog__close button {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.manager-dialog__close button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Подпись и заголовок не заезжают под крестик. */
+.manager-dialog__close ~ :is(.eyebrow, h2) {
+  padding-right: 52px;
+}
+
 .manager-dialog fieldset,
 .manager-dialog dl {
   display: grid;

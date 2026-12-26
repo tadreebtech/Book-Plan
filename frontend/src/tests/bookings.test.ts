@@ -59,6 +59,8 @@ describe('Клиентский API', () => {
       id: 7,
       title: 'Зал',
       address: '',
+      description: '',
+      equipment: [],
       category: 'UNIVERSITY_ROOM',
       capacity: 8,
     }
@@ -73,18 +75,31 @@ describe('Клиентский API', () => {
     for (const price of [undefined, 1200.5, '', '-1.00', '1,50', '1.005'])
       await expect(search(price)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
   })
-  it('принимает адрес только строкой, в том числе пустой', async () => {
-    const listing = { id: 7, title: 'Зал', category: 'UNIVERSITY_ROOM', capacity: 8, price: null }
-    const search = (address: unknown) => {
+  it.each([
+    ['address', ['', 'Корпус М'], [undefined, null, 5, ['Корпус М']]],
+    ['description', ['', 'Две\nстроки'], [undefined, null, 5, ['Текст']]],
+    ['equipment', [[], ['Проектор', 'Доска']], [undefined, null, 'Проектор', [5], ['Доска', null]]],
+  ])('проверяет поле ресурса %s в ответе каталога', async (field, accepted, rejected) => {
+    const listing = {
+      id: 7,
+      title: 'Зал',
+      address: '',
+      description: '',
+      equipment: [],
+      category: 'UNIVERSITY_ROOM',
+      capacity: 8,
+      price: null,
+    }
+    const search = (value: unknown) => {
       vi.stubGlobal('fetch', async () =>
-        response({ page: 1, page_size: 12, count: 1, results: [{ ...listing, address }] }),
+        response({ page: 1, page_size: 12, count: 1, results: [{ ...listing, [field]: value }] }),
       )
       return searchListings(new URLSearchParams(), new AbortController().signal)
     }
-    for (const address of ['', 'Корпус М'])
-      await expect(search(address)).resolves.toMatchObject({ results: [{ address }] })
-    for (const address of [undefined, null, 5, ['Корпус М']])
-      await expect(search(address)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+    for (const value of accepted)
+      await expect(search(value)).resolves.toMatchObject({ results: [{ [field]: value }] })
+    for (const value of rejected)
+      await expect(search(value)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
   })
   it('не подменяет ошибочный список броней пустым', async () => {
     vi.stubGlobal('fetch', async () => response([{}]))

@@ -37,7 +37,7 @@ export default function CatalogSearch({ query, signedIn }: { query: string; sign
             id="catalog-search-input"
             name="search"
             type="search"
-            placeholder="Название"
+            placeholder="Название или описание"
             maxLength={255}
             defaultValue={params.get('search') || ''}
           />

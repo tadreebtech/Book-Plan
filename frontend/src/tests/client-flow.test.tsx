@@ -12,6 +12,8 @@ const listing = {
   id: 5,
   title: 'Малый зал',
   address: 'Корпус М · улица Мира, 19 · 3 этаж',
+  description: 'Светлый зал для семинаров.\n\nЕсть <b>кафедра</b>.',
+  equipment: ['Проектор', 'Маркерная доска'],
   capacity: 8,
   category: 'UNIVERSITY_ROOM',
   price: '1200.50',
@@ -162,6 +164,7 @@ describe('Сценарии клиента и поставщика', () => {
     const mixed = within(container.querySelector('main')!)
     expect(mixed.getByRole('heading', { level: 1 }).textContent).toBe('Место для ваших планов')
     expect(mixed.queryByRole('link', { name: 'Каталог' })).toBeNull()
+    expect(mixed.getByText('Ищите по названию и описанию или выберите категорию.')).toBeTruthy()
     expect(mixed.getByText('Помещение университета')).toBeTruthy()
   })
 
@@ -192,44 +195,99 @@ describe('Сценарии клиента и поставщика', () => {
     expect(screen.getByRole('link', { name: 'Сбросить' }).getAttribute('href')).toBe('#catalog')
   })
 
+  const dialogTitle = () => screen.getByRole('dialog').querySelector('h2')
+
   it('открывает по «Подробнее» сведения о ресурсе и поясняет часовой пояс дат', async () => {
     await render('/#catalog')
     await click('Подробнее: «Малый зал»')
-    const dialog = screen.getByRole('dialog', { name: 'Малый зал' })
-    expect(dialog.textContent).toContain(
-      'Помещение университета · до\u00a08\u00a0участников · 1\u00a0200,50',
+    const dialog = within(screen.getByRole('dialog', { name: 'Малый зал' }))
+    expect(dialog.getByText('Помещение университета')).toBeTruthy()
+    expect(dialog.getByText(listing.address)).toBeTruthy()
+    expect(dialog.getAllByRole('heading', { level: 3 }).map((node) => node.textContent)).toEqual([
+      'О ресурсе',
+      'Условия',
+      'Выберите время',
+    ])
+    // Переносы строк сохраняются, а разметка из текста поставщика остаётся текстом.
+    const description = screen.getByRole('dialog').querySelector('.booking-dialog__description')!
+    expect(description.textContent).toBe(listing.description)
+    expect(description.querySelector('b')).toBeNull()
+    expect(description.nextElementSibling?.textContent).toBe(
+      'до\u00a08\u00a0участников · Проектор · Маркерная доска',
     )
+    expect(screen.getByRole('dialog').querySelector('.price-tag')?.textContent).toBe(
+      '1\u00a0200,50\u00a0₽',
+    )
+    expect(dialog.getByText(/графика работы и вместимости/)).toBeTruthy()
+    expect(dialog.getByText(/в разделе «Мои брони»/)).toBeTruthy()
     for (const label of ['Начало', 'Окончание']) {
       const id = screen.getByLabelText(label).getAttribute('aria-describedby')!
       expect(document.getElementById(id)?.textContent).toBe('Московское время')
     }
-    expect(document.activeElement).toBe(screen.getByLabelText('Начало'))
+    expect(document.activeElement).toBe(dialogTitle())
+    expect(dialogTitle()?.tabIndex).toBe(-1)
   })
 
-  it('показывает адрес на карточке и в диалоге только когда он задан', async () => {
-    api.mockResolvedValueOnce(response({ user: client })).mockResolvedValueOnce(
-      response({
-        count: 2,
-        page: 1,
-        page_size: 12,
-        results: [listing, { ...listing, id: 6, title: 'Зал без адреса', address: '' }],
-      }),
-    )
+  it('показывает на карточке и в диалоге, что сведения не заполнены', async () => {
+    const empty = { ...listing, address: '', description: '', equipment: [] }
+    api
+      .mockResolvedValueOnce(response({ user: client }))
+      .mockResolvedValueOnce(response({ count: 1, page: 1, page_size: 12, results: [empty] }))
     await render('/#catalog')
-    const [withAddress, without] = [...container.querySelectorAll<HTMLElement>('.catalog-card')]
-    expect(withAddress.querySelector('h3')?.nextElementSibling?.textContent).toBe(listing.address)
-    expect(without.querySelector('h3')?.nextElementSibling?.textContent).toContain('участников')
-    for (const card of [withAddress, without])
-      expect(card.querySelectorAll('a, button')).toHaveLength(1)
+    const card = container.querySelector('.catalog-card')!
+    expect(card.querySelector('h3')?.nextElementSibling?.textContent).toBe('Адрес не указан')
+    expect(card.querySelectorAll('a, button')).toHaveLength(1)
 
     await click('Подробнее: «Малый зал»')
-    expect(within(screen.getByRole('dialog')).getByText(listing.address)).toBeTruthy()
-    await click('Отмена')
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('Подробнее: «Малый зал»')
+    const dialog = within(screen.getByRole('dialog'))
+    expect(dialog.getByText('Адрес не указан')).toBeTruthy()
+    const placeholder = dialog.getByText('Описание пока не добавлено.')
+    expect(placeholder.className).toBe('')
+    expect(placeholder.nextElementSibling?.textContent).toBe('до\u00a08\u00a0участников')
+  })
 
-    await click('Подробнее: «Зал без адреса»')
-    const about = screen.getByRole('dialog').querySelector('.booking-dialog__about')!
-    expect(about.children).toHaveLength(1)
+  it('закрывает диалог крестиком, кнопкой «Отмена» и по Esc и возвращает фокус', async () => {
+    await render('/#catalog')
+    const opener = screen.getByRole('button', { name: 'Подробнее: «Малый зал»' })
+    for (const name of ['Закрыть', 'Отмена']) {
+      await click('Подробнее: «Малый зал»')
+      await click(name)
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(document.activeElement).toBe(opener)
+    }
+
+    await click('Подробнее: «Малый зал»')
+    await act(async () => {
+      screen.getByRole('dialog').dispatchEvent(new Event('cancel', { cancelable: true }))
+    })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(opener)
+  })
+
+  it('не даёт закрыть идущее бронирование и переводит фокус на подтверждение', async () => {
+    await render('/#catalog')
+    await click('Подробнее: «Малый зал»')
+    await enter('Начало', '2099-12-10T10:00')
+    await enter('Окончание', '2099-12-10T12:00')
+    let finish!: (value: Response) => void
+    api.mockReturnValueOnce(new Promise<Response>((resolve) => (finish = resolve)))
+    await click('Забронировать')
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Закрыть' }).disabled).toBe(true)
+
+    await act(async () => finish(response({ ...booking, guests: 1 }, 201)))
+
+    expect(screen.getByRole('dialog', { name: 'Бронирование подтверждено' })).toBeTruthy()
+    expect(document.activeElement).toBe(dialogTitle())
+    // На подтверждении остаётся только обычная кнопка «Закрыть», без крестика.
+    expect(screen.getByRole('button', { name: 'Закрыть' }).textContent).toBe('Закрыть')
+  })
+
+  it('не меняет фокус и кнопки в диалоге отмены брони', async () => {
+    await render('/#my-bookings')
+    await click('Отменить бронь №9')
+    expect(document.activeElement?.textContent).toBe('Вернуться')
+    expect(dialogTitle()?.hasAttribute('tabindex')).toBe(false)
+    expect(screen.queryByRole('button', { name: 'Закрыть' })).toBeNull()
   })
 
   it('показывает ошибку, повтор и пустой результат вместо старого списка', async () => {
@@ -239,6 +297,16 @@ describe('Сценарии клиента и поставщика', () => {
     api.mockResolvedValueOnce(response({ count: 0, results: [], page: 1, page_size: 12 }))
     await click('Повторить')
     expect(screen.getByRole('status').textContent).toContain('Ничего не найдено')
+  })
+
+  it('при пустом поиске предлагает изменить запрос или категорию', async () => {
+    api
+      .mockResolvedValueOnce(response({ user: client }))
+      .mockResolvedValueOnce(response({ count: 0, results: [], page: 1, page_size: 12 }))
+    await render('/#catalog?search=abc')
+    expect(screen.getByRole('status').textContent).toBe(
+      'Ничего не найдено. Попробуйте изменить запрос или категорию.',
+    )
   })
 
   it('обновляет пустой каталог без перезагрузки страницы', async () => {

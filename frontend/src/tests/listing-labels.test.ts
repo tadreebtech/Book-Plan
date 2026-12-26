@@ -6,6 +6,8 @@ const listing: Listing = {
   id: 1,
   title: 'Зал',
   address: '',
+  description: '',
+  equipment: [],
   category: 'UNIVERSITY_ROOM',
   capacity: 1,
   price: null,

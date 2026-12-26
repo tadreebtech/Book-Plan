@@ -14,6 +14,7 @@ function validResource(item: ManagerResource): boolean {
     typeof item.name === 'string' &&
     item.name.trim().length > 0 &&
     typeof item.address === 'string' &&
+    typeof item.description === 'string' &&
     typeof item.kind === 'string' &&
     Object.hasOwn(RESOURCE_KIND_LABELS, item.kind) &&
     typeof item.moderation_status === 'string' &&
