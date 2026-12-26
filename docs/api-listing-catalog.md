@@ -13,7 +13,8 @@
 
 - `category` — вид ресурса (`UNIVERSITY_ROOM`, `RESTAURANT_TABLE` или `HOTEL_ROOM`).
   В [форме ресурса](api-manager-resources.md) этому полю соответствует `kind`.
-- `search` — часть названия, до 255 символов. Регистр не учитывается.
+- `search` — подстрока до 255 символов. Регистр не учитывается. Каталог ищет в названии
+  и описании, список объявлений менеджера — только в названии.
 - `page` и `page_size` — [пагинация](README.md#пагинация).
 
 Сначала идут самые новые объявления.
@@ -43,7 +44,9 @@ curl -u client:password "http://localhost:8000/api/v1/listings/?category=UNIVERS
       "category": "UNIVERSITY_ROOM",
       "capacity": 30,
       "price": "1200.50",
-      "address": "Корпус М · улица Мира, 19 · 3 этаж"
+      "address": "Корпус М · улица Мира, 19 · 3 этаж",
+      "description": "Аудитория для лекций.\nВход со двора.",
+      "equipment": ["Доска", "Проектор"]
     }
   ]
 }
@@ -51,6 +54,11 @@ curl -u client:password "http://localhost:8000/api/v1/listings/?category=UNIVERS
 
 `price` — цена строкой с двумя знаками после точки; у старых записей может быть `null`.
 `address` — адрес свободным текстом; если не указан, пустая строка `""`.
+`description` — описание свободным текстом, может содержать переносы строк; если не указано,
+пустая строка `""`.
+`equipment` — названия действующего оборудования ресурса из
+[справочника](api-admin-references.md) (тип `equipment_unit`) по алфавиту; если его нет,
+пустой список `[]`. Значения типа `location_type` сюда не входят.
 
 Сервер повторно проверяет эти условия при создании брони. Если ресурс уже снят
 с публикации, `POST /api/v1/bookings/` вернёт `400 RESOURCE_UNAVAILABLE`.
@@ -99,6 +107,8 @@ curl -u client:password "http://localhost:8000/api/v1/listings/?category=UNIVERS
   "capacity": 12,
   "price": null,
   "address": "",
+  "description": "",
+  "equipment": [],
   "is_active": true,
   "status": "ACTIVE",
   "moderation_status": "REJECTED",

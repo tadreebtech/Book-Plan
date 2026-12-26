@@ -11,6 +11,7 @@ from apps.bookings.permissions import IsResourceManager
 from apps.bookings.selectors import (
     booking_get,
     category_list,
+    listing_get,
     provider_booking_list,
     resource_get,
     resource_list,
@@ -67,6 +68,7 @@ class ManagerResourceApi(APIView):
                 "kind",
                 "name",
                 "address",
+                "description",
                 "category",
                 "category_name",
                 "price",
@@ -128,7 +130,15 @@ class ManagerResourceCreateApi(ManagerResourceApi):
             """Класс, задающий обязательные поля и ограничения при создании ресурса"""
 
             model = Resource
-            fields = ("kind", "name", "address", "category", "price", "capacity")
+            fields = (
+                "kind",
+                "name",
+                "address",
+                "description",
+                "category",
+                "price",
+                "capacity",
+            )
             extra_kwargs = {
                 "capacity": {"min_value": 1},
                 "price": {"required": True, "allow_null": False},
@@ -143,6 +153,11 @@ class ManagerResourceCreateApi(ManagerResourceApi):
             """Метод, проверяющий, что адрес передан строкой"""
 
             return self._require_string(field="address", value=value)
+
+        def validate_description(self, value: str) -> str:
+            """Метод, проверяющий, что описание передано строкой"""
+
+            return self._require_string(field="description", value=value)
 
         def _require_string(self, *, field: str, value: str) -> str:
             """Метод, отклоняющий значения, которые DRF молча привёл бы к строке"""
@@ -197,7 +212,7 @@ class ProviderListingDetailApi(APIView):
     def get(self, request: Request, resource_id: str) -> Response:
         """Метод, возвращающий ресурс после проверки прав на него"""
 
-        resource = resource_get(resource_id=parse_object_id(resource_id))
+        resource = listing_get(resource_id=parse_object_id(resource_id))
         if resource is None:
             raise NotFound()
         self.check_object_permissions(request, resource)

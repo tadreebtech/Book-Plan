@@ -21,6 +21,7 @@ pytestmark = pytest.mark.django_db
 
 RESOURCES_URL = "/api/v1/manager/resources/"
 ADDRESS = "Корпус М · улица Мира, 19 · 3 этаж"
+DESCRIPTION = "Переговорная с проектором.\n\nВход со двора."
 
 
 @pytest.fixture
@@ -48,6 +49,7 @@ def payload() -> dict:
         "kind": ResourceKind.UNIVERSITY_ROOM,
         "name": "  Meeting room  ",
         "address": f"  {ADDRESS}  ",
+        "description": f"\n  {DESCRIPTION}  \n",
         "category": category.pk,
         "price": "1200.50",
         "capacity": 10,
@@ -77,6 +79,7 @@ def test_manager_creates_reads_and_updates_resource(
     assert data["manager"] == manager.pk
     assert data["name"] == "Meeting room"
     assert data["address"] == ADDRESS
+    assert data["description"] == DESCRIPTION
     assert data["category"] == payload["category"]
     assert data["category_name"] == "Rooms"
     assert data["price"] == payload["price"]
@@ -154,6 +157,60 @@ def test_manager_updates_and_clears_address(
     assert manager_client.get(RESOURCES_URL).json()["results"][0]["address"] == expected
     resource.refresh_from_db()
     assert resource.address == expected
+
+
+@pytest.mark.parametrize("request_format", ["json", "multipart"])
+@pytest.mark.parametrize("description", [None, "", " \n "])
+def test_manager_creates_resource_without_description(
+    manager_client: APIClient, payload: dict, description: str | None, request_format: str
+) -> None:
+    """Функция, проверяющая пустое описание при создании без него или с пустой строкой"""
+
+    del payload["description"]
+    if description is not None:
+        payload["description"] = description
+
+    response = manager_client.post(RESOURCES_URL, payload, format=request_format)
+
+    assert response.status_code == 201
+    assert response.json()["description"] == ""
+    assert Resource.objects.get(pk=response.json()["id"]).description == ""
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("  Первая строка\nВторая строка  ", "Первая строка\nВторая строка"),
+        ("x" * 2000, "x" * 2000),
+        (f"\n{'x' * 2000}\n", "x" * 2000),
+        ("", ""),
+        (" \n ", ""),
+    ],
+)
+def test_manager_updates_and_clears_description(
+    manager_client: APIClient,
+    manager: User,
+    listing_factory: Callable[..., Resource],
+    value: str,
+    expected: str,
+) -> None:
+    """Функция, проверяющая изменение, обрезку пробелов и очистку описания"""
+
+    resource = listing_factory(manager=manager, description=DESCRIPTION)
+    url = f"{RESOURCES_URL}{resource.pk}/"
+
+    unchanged = manager_client.patch(url, {"capacity": 5}, format="json")
+    assert unchanged.status_code == 200
+    assert unchanged.json()["description"] == DESCRIPTION
+
+    response = manager_client.patch(url, {"description": value}, format="json")
+
+    assert response.status_code == 200
+    assert response.json()["description"] == expected
+    assert manager_client.get(url).json()["description"] == expected
+    assert manager_client.get(RESOURCES_URL).json()["results"][0]["description"] == expected
+    resource.refresh_from_db()
+    assert resource.description == expected
 
 
 def test_list_shows_only_owned_resources(
@@ -250,6 +307,13 @@ def test_create_requires_all_fields(manager_client: APIClient) -> None:
         ("address", ["Room"]),
         ("address", {"street": "Mira"}),
         ("address", None),
+        ("description", "x" * 2001),
+        ("description", 123),
+        ("description", 1.5),
+        ("description", True),
+        ("description", ["Room"]),
+        ("description", {"text": "Room"}),
+        ("description", None),
         ("category", None),
         ("category", 0),
         ("category", True),

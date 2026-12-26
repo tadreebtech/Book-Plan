@@ -92,6 +92,38 @@ def test_change_form_saves_address(admin_client: Client, resource: Resource) -> 
     assert resource.address == "улица Мира, 19"
 
 
+def test_change_form_saves_description(admin_client: Client, resource: Resource) -> None:
+    """Функция, проверяющая наличие описания в форме админки и его изменение"""
+
+    url = reverse("admin:bookings_resource_change", args=[resource.pk])
+    assert "description" in admin_client.get(url).context["adminform"].form.fields
+    data = _resource_form_data(resource=resource) | {"description": "  Проектор\r\nДоска  "}
+
+    response = admin_client.post(url, data)
+
+    assert response.status_code == 302
+    resource.refresh_from_db()
+    assert resource.description == "Проектор\nДоска"
+
+
+@pytest.mark.parametrize(("length", "status_code"), [(2000, 302), (2001, 200)])
+def test_change_form_counts_line_break_as_one_character(
+    admin_client: Client, resource: Resource, length: int, status_code: int
+) -> None:
+    """Функция, проверяющая предел длины описания с переносом строки, присланным как CRLF"""
+
+    description = "x\r\n" + "x" * (length - 2)
+    data = _resource_form_data(resource=resource) | {"description": description}
+
+    response = admin_client.post(
+        reverse("admin:bookings_resource_change", args=[resource.pk]), data
+    )
+
+    assert response.status_code == status_code
+    resource.refresh_from_db()
+    assert len(resource.description) == (length if status_code == 302 else 0)
+
+
 @pytest.mark.parametrize("role", [None, Role.CLIENT, Role.ADMIN])
 def test_change_form_requires_owner_with_manager_role(
     admin_client: Client, resource: Resource, role: str | None

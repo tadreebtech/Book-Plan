@@ -2,11 +2,20 @@ from collections.abc import Callable
 from decimal import Decimal
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.accounts.models import Role, User
-from apps.bookings.models import ModerationStatus, Resource, ResourceKind, ResourceStatus
+from apps.bookings.models import (
+    ModerationStatus,
+    Reference,
+    ReferenceType,
+    Resource,
+    ResourceKind,
+    ResourceStatus,
+)
 
 pytestmark = pytest.mark.django_db
 CATALOG_URL = "/api/v1/listings/"
@@ -77,6 +86,8 @@ def test_catalog_lists_only_active_approved_listings(
                 "capacity": approved.capacity,
                 "price": None,
                 "address": "",
+                "description": "",
+                "equipment": [],
             }
         ],
     }
@@ -121,6 +132,140 @@ def test_listing_endpoints_return_address(
 
     assert response.status_code == 200
     assert [row["address"] for row in response.json()["results"]] == [address]
+
+
+def _listing_rows(*, client: APIClient, url: str, listing: Resource) -> list[dict]:
+    """Функция, возвращающая объявление из списка и, у поставщика, из его карточки"""
+
+    listed = client.get(url)
+    assert listed.status_code == 200
+    rows = listed.json()["results"]
+    if url == PROVIDER_LISTINGS_URL:
+        detail = client.get(f"{url}{listing.pk}/")
+        assert detail.status_code == 200
+        rows = [*rows, detail.json()]
+    return rows
+
+
+@pytest.mark.parametrize("description", ["Проектор и доска.\nВход со двора.", ""])
+@pytest.mark.parametrize("url", [CATALOG_URL, PROVIDER_LISTINGS_URL])
+def test_listing_endpoints_return_description(
+    url: str, description: str, provider: User, listing_factory: Callable[..., Resource]
+) -> None:
+    """Функция, проверяющая вывод заданного и пустого описания объявления"""
+
+    client = APIClient()
+    client.force_authenticate(user=provider)
+    listing = listing_factory(
+        manager=provider, moderation_status=ModerationStatus.APPROVED, description=description
+    )
+
+    rows = _listing_rows(client=client, url=url, listing=listing)
+
+    assert [row["description"] for row in rows] == [description] * len(rows)
+
+
+@pytest.mark.parametrize("url", [CATALOG_URL, PROVIDER_LISTINGS_URL])
+def test_listing_endpoints_return_only_active_equipment(
+    url: str, provider: User, listing_factory: Callable[..., Resource]
+) -> None:
+    """Функция, проверяющая отбор и порядок оборудования объявления"""
+
+    client = APIClient()
+    client.force_authenticate(user=provider)
+    listing = listing_factory(manager=provider, moderation_status=ModerationStatus.APPROVED)
+    equipment = ReferenceType.EQUIPMENT_UNIT
+    listing.references.add(
+        Reference.objects.create(type=equipment, value="Проектор"),
+        Reference.objects.create(type=equipment, value="Доска"),
+        Reference.objects.create(type=equipment, value="Микрофон", is_active=False),
+        Reference.objects.create(type=ReferenceType.LOCATION_TYPE, value="Аудитория"),
+    )
+    Reference.objects.create(type=equipment, value="Не привязано")
+
+    rows = _listing_rows(client=client, url=url, listing=listing)
+
+    assert [row["equipment"] for row in rows] == [["Доска", "Проектор"]] * len(rows)
+
+
+@pytest.mark.parametrize("url", [CATALOG_URL, PROVIDER_LISTINGS_URL])
+def test_listing_list_queries_do_not_grow_with_listings(
+    url: str, provider: User, listing_factory: Callable[..., Resource]
+) -> None:
+    """Функция, проверяющая отсутствие отдельных запросов оборудования на каждое объявление"""
+
+    client = APIClient()
+    client.force_authenticate(user=provider)
+    reference = Reference.objects.create(type=ReferenceType.EQUIPMENT_UNIT, value="Проектор")
+
+    def count_queries(*, listings: int) -> int:
+        """Функция, добавляющая объявления с оборудованием и считающая запросы списка"""
+
+        while Resource.objects.count() < listings:
+            listing = listing_factory(manager=provider, moderation_status=ModerationStatus.APPROVED)
+            listing.references.add(reference)
+        with CaptureQueriesContext(connection) as queries:
+            response = client.get(url)
+        assert [row["equipment"] for row in response.json()["results"]] == [["Проектор"]] * listings
+        return len(queries)
+
+    assert count_queries(listings=1) == count_queries(listings=5)
+
+
+@pytest.mark.parametrize("search", ["проектор", "ПРОЕКТОР", "переговорная"])
+def test_catalog_searches_name_or_description(
+    search: str, listing_factory: Callable[..., Resource]
+) -> None:
+    """Функция, проверяющая поиск по названию и описанию без повторов в выдаче"""
+
+    client = APIClient()
+    client.force_authenticate(user=User.objects.create_user(username="client"))
+    approved = {"moderation_status": ModerationStatus.APPROVED}
+    both = listing_factory(
+        name="Переговорная с проектором", description="Переговорная, проектор", **approved
+    )
+    equipment = ReferenceType.EQUIPMENT_UNIT
+    both.references.add(
+        Reference.objects.create(type=equipment, value="Проектор"),
+        Reference.objects.create(type=equipment, value="Доска"),
+    )
+    by_name = listing_factory(name="Переговорная, есть проектор", **approved)
+    by_description = listing_factory(
+        name="Room 2", description="Переговорная.\nПроектор в комплекте", **approved
+    )
+    listing_factory(name="Room 3", description="Только доска", **approved)
+    listing_factory(description="Переговорная, проектор")
+
+    response = client.get(CATALOG_URL, {"search": search})
+
+    assert response.status_code == 200
+    assert response.json()["count"] == 3
+    assert [row["id"] for row in response.json()["results"]] == [
+        by_description.pk,
+        by_name.pk,
+        both.pk,
+    ]
+
+
+@pytest.mark.parametrize("role", [Role.MANAGER, Role.ADMIN])
+def test_provider_search_ignores_description(
+    role: Role, provider: User, listing_factory: Callable[..., Resource]
+) -> None:
+    """Функция, проверяющая, что поиск поставщика по-прежнему идёт только по названию"""
+
+    client = APIClient()
+    user = (
+        provider
+        if role == Role.MANAGER
+        else User.objects.create_user(username="admin", role=Role.ADMIN)
+    )
+    client.force_authenticate(user=user)
+    listing_factory(manager=provider, description="Проектор")
+
+    response = client.get(PROVIDER_LISTINGS_URL, {"search": "Проектор"})
+
+    assert response.status_code == 200
+    assert response.json()["count"] == 0
 
 
 def test_catalog_hides_archived_listings(listing_factory: Callable[..., Resource]) -> None:
