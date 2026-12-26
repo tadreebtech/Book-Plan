@@ -66,6 +66,7 @@ class ManagerResourceApi(APIView):
                 "id",
                 "kind",
                 "name",
+                "address",
                 "category",
                 "category_name",
                 "price",
@@ -127,7 +128,7 @@ class ManagerResourceCreateApi(ManagerResourceApi):
             """Класс, задающий обязательные поля и ограничения при создании ресурса"""
 
             model = Resource
-            fields = ("kind", "name", "category", "price", "capacity")
+            fields = ("kind", "name", "address", "category", "price", "capacity")
             extra_kwargs = {
                 "capacity": {"min_value": 1},
                 "price": {"required": True, "allow_null": False},
@@ -136,7 +137,17 @@ class ManagerResourceCreateApi(ManagerResourceApi):
         def validate_name(self, value: str) -> str:
             """Метод, проверяющий, что название передано строкой"""
 
-            if not isinstance(self.initial_data["name"], str):
+            return self._require_string(field="name", value=value)
+
+        def validate_address(self, value: str) -> str:
+            """Метод, проверяющий, что адрес передан строкой"""
+
+            return self._require_string(field="address", value=value)
+
+        def _require_string(self, *, field: str, value: str) -> str:
+            """Метод, отклоняющий значения, которые DRF молча привёл бы к строке"""
+
+            if not isinstance(self.initial_data[field], str):
                 raise serializers.ValidationError("Expected a string.")
             return value
 
